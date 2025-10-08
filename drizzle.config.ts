@@ -1,3 +1,5 @@
+// Load .env for CLI tools that import this config (drizzle-kit runs this file directly)
+import "dotenv/config";
 import { defineConfig } from "drizzle-kit";
 
 if (!process.env.DATABASE_URL) {
