@@ -1,0 +1,117 @@
+Let me analyze the current implementation and create a comprehensive plan for the "Complete & Send Synopsis" button flow:
+
+
+Decided on session summary flow (4 seconds)
+Perfect! Now I have a complete picture. Let me create a comprehensive implementation plan:
+
+Current State Analysis:
+✅ What EXISTS:
+PATCH /api/showing-sessions/:sessionId/status - Updates session status
+POST /api/showing-sessions/:sessionId/send-summary - Sends synopsis email (lines 352-438)
+POST /api/showing-sessions/:sessionId/complete - Combined endpoint (line 316)
+
+Planned session summary implementation details (8 seconds)
+Perfect! Now I have the full picture. Here's the Complete Implementation Plan:
+
+📋 FULL IMPLEMENTATION PLAN: "Log & Edit Synopsis" Button
+🎯 User Flow:
+Agent clicks "Log & Edit Synopsis" in EndSessionDialog
+Session status → 'completed' (PATCH endpoint)
+Navigate to SessionSummaryPage (/session/:sessionId/summary)
+Page displays: AI-generated synopsis draft + client info + toured units with floor plans
+Agent edits synopsis in large textarea
+Agent clicks "Generate & Send PDF" → Sends final version
+Redirect to Agent Dashboard (/agent/:agentId)
+✅ EXISTING BACKEND (No Changes Needed):
+Endpoint	Purpose	Status
+PATCH /api/showing-sessions/:sessionId/status	Update session to 'completed'	✅ EXISTS (lines 170-224)
+POST /api/showing-sessions/:sessionId/send-summary	Send final synopsis via Gemini AI	✅ EXISTS (lines 351-474)
+What the send-summary endpoint does:
+
+Fetches session, lead, and toured units
+Generates AI synopsis using Gemini 2.0 Flash
+Includes unit details, agent notes, interest levels
+Returns synopsis text + recipient info
+❌ MISSING COMPONENTS (Need to Build):
+1. Frontend: SessionSummaryPage Component
+File: client/src/pages/SessionSummaryPage.tsx
+
+Features:
+
+// Data Fetching on Mount:
+- GET /api/showing-sessions/:sessionId → Session details
+- GET /api/showing-sessions/:sessionId/toured-units → All toured units with floor plans
+- POST /api/showing-sessions/:sessionId/send-summary → Generate AI synopsis draft
+// Display Sections:
+1. Session Overview Header (client name, date, duration, units count)
+2. AI Synopsis Editor (large Textarea, editable)
+3. Toured Units List (cards showing: unit number, floor plan image, details, agent notes)
+4. Action Buttons:
+   - "Generate & Send PDF" → POST edited synopsis
+   - "Edit Unit Tour" → Navigate back to /session/:sessionId
+Key Libraries:
+
+useQuery for data fetching
+useMutation for sending synopsis
+useParams for sessionId from URL
+useLocation for navigation
+2. Frontend Route Addition
+File: client/src/App.tsx
+
+Add route:
+
+<Route path="/session/:sessionId/summary" component={SessionSummaryPage} />
+3. Frontend: Update EndSessionDialog Button
+File: client/src/components/EndSessionDialog.tsx (lines 234-247)
+
+Current:
+
+const handleCompleteSendSynopsis = async () => {
+  await onConfirm(); // ❌ Immediately sends synopsis
+};
+New:
+
+const handleLogAndEditSynopsis = async () => {
+  try {
+    setIsEnding(true);
+    
+    // PATCH session to 'completed'
+    await apiRequest(`/api/showing-sessions/${sessionId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'completed' }),
+      headers: { 'Content-Type': 'application/json' }
+    });
+    
+    // Navigate to summary page
+    setLocation(`/session/${sessionId}/summary`);
+  } catch (error) {
+    console.error('Failed to complete session:', error);
+    toast({ title: 'Error', description: 'Failed to end session' });
+  } finally {
+    setIsEnding(false);
+  }
+};
+Button Update:
+
+// OLD: "Complete & Send Synopsis"
+// NEW: "Log & Edit Synopsis"
+<Button onClick={handleLogAndEditSynopsis} ...>
+  <FileEdit className="h-5 w-5" />
+  {isEnding ? "Completing..." : "Log & Edit Synopsis"}
+  <span className="text-xs">End session and review AI-generated synopsis before sending</span>
+</Button>
+4. Backend: Optional GET Endpoint for Synopsis Draft
+File: server/routes.ts
+
+Option A: Reuse existing POST endpoint (frontend calls POST for draft, then POST again to send)
+
+Option B: Create dedicated GET endpoint (cleaner):
+
+app.get("/api/showing-sessions/:sessionId/synopsis-draft", async (req, res) => {
+  // Same logic as send-summary BUT:
+  // - Don't send email
+  // - Just return the generated synopsis text
+  // - Return toured units for display
+});
+Recommendation: Use Option A (reuse POST send-summary) since it already exists and frontend can call it to get draft without actually sending.
+

@@ -1,0 +1,53 @@
+4. Backend: Optional GET Endpoint for Synopsis Draft
+File: server/routes.ts
+
+Option A: Reuse existing POST endpoint (frontend calls POST for draft, then POST again to send)
+
+Option B: Create dedicated GET endpoint (cleaner):
+
+app.get("/api/showing-sessions/:sessionId/synopsis-draft", async (req, res) => {
+  // Same logic as send-summary BUT:
+  // - Don't send email
+  // - Just return the generated synopsis text
+  // - Return toured units for display
+});
+Recommendation: Use Option A (reuse POST send-summary) since it already exists and frontend can call it to get draft without actually sending.
+
+🛠️ IMPLEMENTATION CHECKLIST:
+Step 1: Update EndSessionDialog (Frontend)
+ Rename button: "Complete & Send Synopsis" → "Log & Edit Synopsis"
+ Create handleLogAndEditSynopsis function
+ PATCH session status to 'completed'
+ Navigate to /session/:sessionId/summary
+ Import apiRequest from @lib/queryClient
+ Import FileEdit icon from lucide-react
+Step 2: Create SessionSummaryPage (Frontend)
+ Create client/src/pages/SessionSummaryPage.tsx
+ Extract sessionId from URL params
+ Fetch session data on mount
+ Fetch toured units with floor plans
+ Call POST /api/showing-sessions/:sessionId/send-summary to generate draft (store in state, don't send yet)
+ Create large Textarea for editing synopsis
+ Display session overview (client name, date, units count)
+ Display toured units cards (floor plan images, details, agent notes)
+ Add "Generate & Send PDF" button → POST with edited synopsis
+ Add "Edit Unit Tour" button → Navigate to /session/:sessionId
+ Handle loading states and errors
+Step 3: Add Route (Frontend)
+ Open client/src/App.tsx
+ Import SessionSummaryPage
+ Add route: <Route path="/session/:sessionId/summary" component={SessionSummaryPage} />
+Step 4: Update Backend send-summary Endpoint (Optional)
+ Modify POST /api/showing-sessions/:sessionId/send-summary to accept optional synopsisText in request body
+ If synopsisText provided, use it instead of generating new one
+ This allows agent to send edited version
+Step 5: Testing
+ Start showing session
+ Tour some units with notes
+ Click "Log & Edit Synopsis"
+ Verify navigation to summary page
+ Verify synopsis draft appears
+ Edit synopsis text
+ Click "Generate & Send PDF"
+ Verify redirect to dashboard
+ Check console logs for synopsis output
