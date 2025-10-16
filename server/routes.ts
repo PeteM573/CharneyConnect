@@ -1241,42 +1241,55 @@ Keep it concise, friendly, and action-oriented.`;
 
       console.log(`Fetching active sessions for agent: ${agentId}`);
 
-      // Fetch most recent in-progress session per client using raw SQL for DISTINCT ON
-      const sessions = await db.execute(sql`
-        SELECT DISTINCT ON (ss.contact_id)
-          ss.id as session_id,
-          ss.contact_id,
-          ss.project_id,
-          ss.started_at,
-          ss.status,
-          l.id as lead_id,
-          l.name as lead_name,
-          p.name as project_name
-        FROM showing_sessions ss
-        INNER JOIN leads l ON ss.contact_id = l.id
-        LEFT JOIN projects p ON ss.project_id = p.id
-        WHERE ss.agent_id = ${agentId}
-          AND ss.status = 'in_progress'
-        ORDER BY ss.contact_id, ss.started_at DESC
-      `);
+      // Fetch in-progress sessions for this agent using Drizzle query builder
+      const sessions = await db
+        .select({
+          sessionId: showingSessions.id,
+          contactId: showingSessions.contactId,
+          projectId: showingSessions.projectId,
+          startedAt: showingSessions.startedAt,
+          status: showingSessions.status,
+          leadName: leads.name,
+          projectName: projects.name,
+        })
+        .from(showingSessions)
+        .innerJoin(leads, eq(showingSessions.contactId, leads.id))
+        .leftJoin(projects, eq(showingSessions.projectId, projects.id))
+        .where(
+          and(
+            eq(showingSessions.agentId, agentId),
+            eq(showingSessions.status, "in_progress")
+          )
+        )
+        .orderBy(desc(showingSessions.startedAt));
 
-      // Get toured unit counts for each session
+      // Deduplicate by contactId - keep most recent session per client
+      const seenClients = new Set<string>();
+      const uniqueSessions = sessions.filter((session) => {
+        if (seenClients.has(session.contactId)) {
+          return false;
+        }
+        seenClients.add(session.contactId);
+        return true;
+      });
+
+      // Get toured unit counts for each unique session
       const sessionsWithCounts = await Promise.all(
-        sessions.rows.map(async (row: any) => {
+        uniqueSessions.map(async (session) => {
           const touredCount = await db
             .select({ count: sql<number>`count(*)` })
             .from(touredUnits)
-            .where(eq(touredUnits.sessionId, row.session_id));
+            .where(eq(touredUnits.sessionId, session.sessionId));
 
           return {
-            id: row.session_id,
-            clientId: row.contact_id,
-            clientName: row.lead_name,
-            projectId: row.project_id,
-            projectName: row.project_name || "Unknown Project",
+            id: session.sessionId,
+            clientId: session.contactId,
+            clientName: session.leadName,
+            projectId: session.projectId,
+            projectName: session.projectName || "Unknown Project",
             unitsViewed: Number(touredCount[0]?.count || 0),
-            lastActivity: new Date(row.started_at).toISOString(),
-            status: row.status,
+            lastActivity: session.startedAt.toISOString(),
+            status: session.status,
           };
         })
       );
