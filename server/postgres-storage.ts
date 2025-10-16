@@ -756,7 +756,13 @@ export class PostgresStorage implements IStorage {
       }
 
       if (lead.targetLocations && lead.targetLocations.length > 0) {
-        if (!lead.targetLocations.includes(unit.building)) return false;
+        // Case-insensitive matching for locations
+        const normalizedBuilding = unit.building.toLowerCase().trim();
+        const normalizedTargets = lead.targetLocations.map(loc => loc.toLowerCase().trim());
+        
+        if (!normalizedTargets.some(target => normalizedBuilding.includes(target) || target.includes(normalizedBuilding))) {
+          return false;
+        }
       }
 
       return true;
