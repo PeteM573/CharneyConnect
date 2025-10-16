@@ -136,9 +136,12 @@ export function LeftSidebar({
             onClick={() => {
               onViewUnits();
               // Scroll to top of page to show the right panel
-              setTimeout(() => {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }, 100);
+              // Use requestAnimationFrame to ensure DOM updates are complete
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }, 50);
+              });
             }}
             className="w-full font-black uppercase bg-primary hover:bg-primary/90"
             size="lg"
