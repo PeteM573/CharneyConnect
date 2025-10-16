@@ -27,6 +27,7 @@ interface EndSessionDialogProps {
   isEnding: boolean;
   portalUrl?: string;
   sessionId: string;
+  leadId: string; // Add leadId to props
 }
 
 export function EndSessionDialog({
@@ -87,7 +88,7 @@ export function EndSessionDialog({
           priority: taskData.priority,
           status: 'pending',
           assignedAgentId: 'agent-001', // TODO: Get from session context
-          leadId: sessionId, // This should be the leadId, will need to be passed in
+          leadId: leadId, // Use the correct leadId from props
           dueDate: taskData.dueDate.toISOString(),
         }),
       });

@@ -603,6 +603,7 @@ export default function ClientContextPage() {
         }}
         isEnding={completeSessionMutation.isPending}
         sessionId={sessionId}
+        leadId={sessionStatus?.leadId || ""} // Pass the correct leadId from session
       />
     </div>
   );
