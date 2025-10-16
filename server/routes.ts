@@ -518,13 +518,10 @@ Keep it concise, friendly, and action-oriented.`;
           clientInterestLevel: row.touredUnit.clientInterestLevel,
         }));
 
-        // Check if this is a draft generation request (GENERATE_DRAFT flag)
-        const isDraftRequest = synopsisText === "GENERATE_DRAFT";
-        
         let synopsis = synopsisText;
-        
-        // Generate AI synopsis if this is a draft request
-        if (isDraftRequest) {
+
+        // Only generate new synopsis if not provided
+        if (!synopsis) {
           const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
           const model = genAI.getGenerativeModel({
             model: "gemini-2.0-flash-exp",
@@ -564,21 +561,21 @@ Keep it concise, friendly, and action-oriented.`;
           synopsis = result.response.text();
           
           console.log(
-            `[Synopsis Generated - Draft] Session: ${sessionId}, Lead: ${lead.name}`,
+            `[Synopsis Generated] Session: ${sessionId}, Lead: ${lead.name}`,
           );
         } else {
-          console.log(`[Synopsis] Sending agent-edited synopsis for session ${sessionId}`);
+          console.log(`[Synopsis Sent] Using agent-edited synopsis for session ${sessionId}`);
         }
 
         // In a real implementation, you would send the email here using a service like:
         // - SendGrid, AWS SES, Resend, Nodemailer with SMTP
 
         console.log(
-          `[Synopsis ${isDraftRequest ? 'Draft Generated' : 'Sent'}] Session: ${sessionId}, Lead: ${lead.name}`,
+          `[Synopsis Processed] Session: ${sessionId}, Lead: ${lead.name}`,
         );
 
         res.json({
-          message: isDraftRequest ? "Synopsis generated successfully (not sent)" : "Synopsis sent successfully",
+          message: "Synopsis generated successfully",
           synopsis,
           recipientEmail: lead.email,
           recipientName: lead.name,
@@ -586,8 +583,8 @@ Keep it concise, friendly, and action-oriented.`;
           sessionId,
         });
       } catch (error) {
-        console.error("Error processing session synopsis:", error);
-        res.status(500).json({ error: "Failed to process session synopsis" });
+        console.error("Error sending synopsis:", error);
+        res.status(500).json({ error: "Failed to send synopsis" });
       }
     },
   );
