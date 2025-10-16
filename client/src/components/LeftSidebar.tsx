@@ -133,7 +133,13 @@ export function LeftSidebar({
       {selectedUnitIds.length > 0 && (
         <div className="p-4 border-t border-border bg-primary/5">
           <Button
-            onClick={onViewUnits}
+            onClick={() => {
+              onViewUnits();
+              // Scroll to top of page to show the right panel
+              setTimeout(() => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }, 100);
+            }}
             className="w-full font-black uppercase bg-primary hover:bg-primary/90"
             size="lg"
           >
