@@ -1234,6 +1234,63 @@ Keep it concise, friendly, and action-oriented.`;
     }
   });
 
+  // D. Fetch Active Sessions for Agent Dashboard
+  app.get("/api/agents/:id/active-sessions", async (req, res) => {
+    try {
+      const { id: agentId } = req.params;
+
+      console.log(`Fetching active sessions for agent: ${agentId}`);
+
+      // Fetch in-progress showing sessions for this agent
+      const sessions = await db
+        .select({
+          session: showingSessions,
+          lead: leads,
+          project: projects,
+        })
+        .from(showingSessions)
+        .innerJoin(leads, eq(showingSessions.contactId, leads.id))
+        .leftJoin(projects, eq(showingSessions.projectId, projects.id))
+        .where(
+          and(
+            eq(showingSessions.agentId, agentId),
+            eq(showingSessions.status, "in_progress")
+          )
+        )
+        .orderBy(desc(showingSessions.startedAt));
+
+      // Get toured unit counts for each session
+      const sessionsWithCounts = await Promise.all(
+        sessions.map(async (row) => {
+          const touredCount = await db
+            .select({ count: sql<number>`count(*)` })
+            .from(touredUnits)
+            .where(eq(touredUnits.sessionId, row.session.id));
+
+          return {
+            id: row.session.id,
+            clientId: row.lead.id,
+            clientName: row.lead.name,
+            projectId: row.session.projectId,
+            projectName: row.project?.name || "Unknown Project",
+            unitsViewed: Number(touredCount[0]?.count || 0),
+            lastActivity: row.session.startedAt.toISOString(),
+            status: row.session.status,
+          };
+        })
+      );
+
+      console.log(
+        `Found ${sessionsWithCounts.length} active sessions for agent ${agentId}`,
+      );
+
+      res.json(sessionsWithCounts);
+    } catch (error) {
+      console.error("Error fetching active sessions:", error);
+      res.status(500).json({ error: "Failed to fetch active sessions" });
+    }
+  });
+
   // NEW ENDPOINT: Get pipeline stage configurations
   app.get("/api/pipeline-stages", async (req, res) => {
     try {
