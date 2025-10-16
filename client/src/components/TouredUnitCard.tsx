@@ -77,6 +77,9 @@ export function TouredUnitCard({ unit, touredUnit, sessionId, onCardClick }: Tou
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div className="flex-1">
+            <div className="text-xs text-muted-foreground uppercase mb-1">
+              {unit.building}
+            </div>
             <CardTitle className="text-xl font-black uppercase tracking-tight">
               Unit {unit.unitNumber}
             </CardTitle>
