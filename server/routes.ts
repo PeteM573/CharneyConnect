@@ -444,7 +444,8 @@ Create a warm, professional email that:
 4. Includes next steps
 5. Encourages follow-up questions
 
-Keep it concise, friendly, and action-oriented.`;
+Keep it concise, friendly, and action-oriented.
+DO NOT include a placeholder signature like "Best regards, [Your Name]" - the agent signature will be added automatically.`;
 
       const result = await model.generateContent(synopsisPrompt);
       let synopsis = result.response.text();
