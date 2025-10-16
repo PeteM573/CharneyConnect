@@ -18,7 +18,7 @@ import { NBASuggestions } from "@/components/NBASuggestions";
 import { LeftSidebar } from "@/components/LeftSidebar";
 import { RightPanel } from "@/components/RightPanel";
 import { useToast } from "@/hooks/use-toast";
-import type { Lead, UnitWithDetails, Visit, ViewedUnit } from "@shared/schema";
+import type { Lead, UnitWithDetails, ViewedUnit, ShowingSession } from "@shared/schema";
 
 // --- THIS IS THE NEW, LIVE FUNCTION ---
 const fetchNBASuggestions = async (
@@ -192,6 +192,36 @@ export default function ClientContextPage() {
     },
   });
 
+  // Mutation to save session as active (without completing)
+  const saveAsActiveMutation = useMutation({
+    mutationFn: async (sessionId: string) => {
+      const response = await fetch(
+        `/api/showing-sessions/${sessionId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "in_progress" }),
+        },
+      );
+      if (!response.ok) throw new Error("Failed to save session");
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Session Saved",
+        description: "Session saved successfully. You can resume it later.",
+      });
+      setLocation("/agent-dashboard");
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save session. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Mutation to complete session and send synopsis
   const completeSessionMutation = useMutation({
     mutationFn: async (sessionId: string) => {
@@ -339,9 +369,10 @@ export default function ClientContextPage() {
         <LeftSidebar
           lead={lead || null}
           availableUnits={availableUnits}
-          touredUnits={touredUnits.map((tu) => tu.unitId)} // Pass only the IDs
+          touredUnits={touredUnits.map((tu) => tu.unitId)}
+          selectedUnitIds={selectedUnitIds}
           onToggleUnit={handleUnitToggle}
-          onViewUnits={() => setViewingUnits(true)} // Keep this for now to trigger view
+          onViewUnits={() => setViewingUnits(true)}
         />
         <RightPanel
           sessionId={sessionId}

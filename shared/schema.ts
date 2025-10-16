@@ -452,7 +452,7 @@ export type InsertAiFeedback = z.infer<typeof insertAiFeedbackSchema>;
 export const showingSessions = pgTable("showing_sessions", {
   id: uuid("id").primaryKey().defaultRandom(),
   agentId: text("agent_id").notNull(),
-  contactId: uuid("contact_id").notNull(),
+  contactId: uuid("contact_id").notNull().references(() => leads.id),
   projectId: uuid("project_id").notNull(),
   status: text("status").notNull().default("in_progress"), // 'in_progress', 'completed', 'cancelled'
   startedAt: timestamp("started_at").notNull().defaultNow(),
