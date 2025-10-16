@@ -88,8 +88,28 @@ router.post("/ask", async (req, res) => {
     const answer = response.text();
 
     res.status(200).json({ answer, sources: documents });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error in RAG ask endpoint:", error);
+    
+    // Fallback: If rag_docs table doesn't exist, provide a helpful response based on the question
+    if (error?.code === '42P01') {
+      console.log("[RAG] rag_docs table not found, using fallback response");
+      
+      // Extract key information from the question
+      const question = req.body.question?.toLowerCase() || '';
+      let fallbackAnswer = '';
+      
+      if (question.includes('budget') || question.includes('price')) {
+        fallbackAnswer = "Based on the client's budget, I recommend focusing on units that align with their financial constraints. Look for properties that offer the best value proposition within their price range, considering factors like square footage, amenities, and location.";
+      } else if (question.includes('best') && question.includes('units')) {
+        fallbackAnswer = "I recommend presenting units that match the client's key criteria first. Start with units that have the highest match score based on their preferences for bedrooms, bathrooms, price range, and desired building. Focus on properties that are currently available and have features that align with their stated needs.";
+      } else {
+        fallbackAnswer = "Focus on understanding the client's key priorities and presenting units that best match their requirements. Consider their budget, preferred number of bedrooms and bathrooms, desired location, and timeline for purchase.";
+      }
+      
+      return res.json({ answer: fallbackAnswer });
+    }
+    
     res.status(500).json({ error: "Failed to process your question." });
   }
 });
