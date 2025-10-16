@@ -450,6 +450,11 @@ export default function ClientContextPage() {
 
     // Show right panel immediately for better UX
     setViewingUnits(true);
+
+    // Auto-scroll to top of page to show the right panel
+    setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 100);
   };
 
   const handleEndSession = () => {
