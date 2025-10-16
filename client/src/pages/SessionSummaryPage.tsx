@@ -8,8 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Send, Edit, Clock, Calendar, User, Mail, Phone } from "lucide-react";
-import type { ShowingSession, Lead, UnitWithDetails } from "@shared/schema";
+import { ArrowLeft, Send, Edit, Clock, Calendar, User, Mail, Phone, Loader2 } from "lucide-react";
+import type { ShowingSession, Lead } from "@shared/schema";
 
 export default function SessionSummaryPage() {
   const [, params] = useRoute("/session/:sessionId/summary");
@@ -85,10 +85,11 @@ export default function SessionSummaryPage() {
     mutationFn: async () => {
       if (!sessionId) throw new Error("No session ID");
       
-      // For now, we'll use the existing endpoint
-      // In a real implementation, you'd pass the edited synopsis
+      // Send the edited synopsis
       const response = await fetch(`/api/showing-sessions/${sessionId}/send-summary`, {
         method: "POST",
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ synopsisText: editedSynopsis }),
       });
       
       if (!response.ok) throw new Error("Failed to send synopsis");
@@ -115,6 +116,14 @@ export default function SessionSummaryPage() {
   });
 
   const handleSendSynopsis = () => {
+    if (!editedSynopsis.trim()) {
+      toast({
+        title: "Synopsis Required",
+        description: "Please add or edit the synopsis before sending",
+        variant: "destructive",
+      });
+      return;
+    }
     sendSynopsisMutation.mutate();
   };
 
@@ -224,8 +233,9 @@ export default function SessionSummaryPage() {
             <CardContent>
               {isGeneratingSynopsis ? (
                 <div className="flex items-center justify-center py-12">
-                  <div className="animate-pulse text-muted-foreground">
-                    Generating AI synopsis...
+                  <div className="flex flex-col items-center gap-2">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    <p className="text-muted-foreground">Generating AI synopsis...</p>
                   </div>
                 </div>
               ) : (
@@ -244,8 +254,17 @@ export default function SessionSummaryPage() {
                   className="bg-green-600 hover:bg-green-700"
                   size="lg"
                 >
-                  <Send className="h-5 w-5 mr-2" />
-                  {sendSynopsisMutation.isPending ? "Sending..." : "Generate & Send PDF"}
+                  {sendSynopsisMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-5 w-5 mr-2" />
+                      Generate & Send PDF
+                    </>
+                  )}
                 </Button>
               </div>
             </CardContent>

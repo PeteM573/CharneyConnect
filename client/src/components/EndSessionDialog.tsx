@@ -9,9 +9,10 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, Clock, Calendar, Copy, ExternalLink, Save, Send } from 'lucide-react';
+import { CheckCircle, Clock, Calendar, Copy, ExternalLink, Save, FileEdit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ScheduleFollowupModal } from './ScheduleFollowupModal';
+import { apiRequest } from '@/lib/queryClient';
 
 interface EndSessionDialogProps {
   isOpen: boolean;
@@ -73,14 +74,14 @@ export function EndSessionDialog({
 
   const handleLogAndEditSynopsis = async () => {
     try {
+      setIsEnding(true);
+      
       // PATCH session to 'completed'
-      const response = await fetch(`/api/showing-sessions/${sessionId}/status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'completed' }),
-      });
-
-      if (!response.ok) throw new Error('Failed to complete session');
+      await apiRequest(
+        'PATCH',
+        `/api/showing-sessions/${sessionId}/status`,
+        { status: 'completed' }
+      );
 
       toast({
         title: "Session Completed",
@@ -101,6 +102,8 @@ export function EndSessionDialog({
         description: "Failed to end session",
         variant: "destructive",
       });
+    } finally {
+      setIsEnding(false);
     }
   };
 
@@ -265,8 +268,8 @@ export function EndSessionDialog({
               className="w-full h-auto py-4 flex-col items-start gap-1 bg-blue-600 hover:bg-blue-700"
             >
               <div className="flex items-center gap-2 font-black uppercase text-base">
-                <Send className="h-5 w-5" />
-                Log & Edit Synopsis
+                <FileEdit className="h-5 w-5" />
+                {isEnding ? "Completing..." : "Log & Edit Synopsis"}
               </div>
               <span className="text-xs font-normal text-blue-100">
                 End session and review AI-generated synopsis before sending

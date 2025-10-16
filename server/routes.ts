@@ -353,6 +353,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     async (req, res) => {
       try {
         const { sessionId } = req.params;
+        const { synopsisText } = req.body || {}; // Optional: agent-edited synopsis
 
         // Fetch session details
         const [session] = await db
@@ -417,7 +418,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           model: "gemini-2.0-flash-exp",
         });
 
-        const synopsisPrompt = `Generate a professional property showing session synopsis email for ${lead.name}.
+        // Use provided synopsis or generate with AI
+        let synopsis: string;
+        
+        if (synopsisText) {
+          // Agent has edited the synopsis, use it directly
+          synopsis = synopsisText;
+          console.log(`[Synopsis] Using agent-edited synopsis for session ${sessionId}`);
+        } else {
+          // Generate AI synopsis
+          const synopsisPrompt = `Generate a professional property showing session synopsis email for ${lead.name}.
 
 Session Details:
 - Date: ${new Date(session.startedAt).toLocaleDateString()}
@@ -447,8 +457,9 @@ Create a warm, professional email that:
 
 Keep it concise, friendly, and action-oriented.`;
 
-        const result = await model.generateContent(synopsisPrompt);
-        const synopsis = result.response.text();
+          const result = await model.generateContent(synopsisPrompt);
+          synopsis = result.response.text();
+        }
 
         // In a real implementation, you would send the email here using a service like:
         // - SendGrid
