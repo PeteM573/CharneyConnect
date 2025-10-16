@@ -148,13 +148,6 @@ export default function ClientContextPage() {
     enabled: !!sessionId,
   });
 
-  // Sync selectedUnitIds with touredUnits from API
-  useEffect(() => {
-    if (touredUnits.length > 0) {
-      setSelectedUnitIds(touredUnits.map(tu => tu.unitId));
-    }
-  }, [touredUnits]);
-
   // MODIFIED: This mutation now logs a unit as toured via the API
   const logTouredUnitMutation = useMutation({
     mutationFn: async ({
