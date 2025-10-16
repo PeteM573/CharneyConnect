@@ -37,7 +37,7 @@ interface ScheduleFollowupModalProps {
     notes: string;
   }) => Promise<void>;
   clientName: string;
-  isScheduling: boolean;
+  isScheduling?: boolean;
 }
 
 export function ScheduleFollowupModal({
@@ -45,27 +45,33 @@ export function ScheduleFollowupModal({
   onClose,
   onSchedule,
   clientName,
-  isScheduling,
+  isScheduling = false,
 }: ScheduleFollowupModalProps) {
   const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
   const [priority, setPriority] = useState<string>('medium');
   const [notes, setNotes] = useState<string>('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSchedule = async () => {
     if (!dueDate) {
       return;
     }
 
-    await onSchedule({
-      dueDate,
-      priority,
-      notes,
-    });
+    setIsSubmitting(true);
+    try {
+      await onSchedule({
+        dueDate,
+        priority,
+        notes,
+      });
 
-    // Reset form
-    setDueDate(undefined);
-    setPriority('medium');
-    setNotes('');
+      // Reset form
+      setDueDate(undefined);
+      setPriority('medium');
+      setNotes('');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -156,17 +162,17 @@ export function ScheduleFollowupModal({
           <Button
             variant="outline"
             onClick={onClose}
-            disabled={isScheduling}
+            disabled={isScheduling || isSubmitting}
             className="flex-1"
           >
             Cancel
           </Button>
           <Button
             onClick={handleSchedule}
-            disabled={!dueDate || isScheduling}
+            disabled={!dueDate || isScheduling || isSubmitting}
             className="flex-1 uppercase font-black bg-green-600 hover:bg-green-700"
           >
-            {isScheduling ? 'Scheduling...' : 'Schedule Task'}
+            {(isScheduling || isSubmitting) ? 'Scheduling...' : 'Schedule Task'}
           </Button>
         </DialogFooter>
       </DialogContent>

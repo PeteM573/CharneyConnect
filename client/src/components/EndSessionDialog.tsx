@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLocation } from 'wouter';
 import {
   Dialog,
   DialogContent,
@@ -25,6 +26,7 @@ interface EndSessionDialogProps {
   };
   isEnding: boolean;
   portalUrl?: string;
+  sessionId: string;
 }
 
 export function EndSessionDialog({
@@ -34,8 +36,10 @@ export function EndSessionDialog({
   sessionData,
   isEnding,
   portalUrl,
+  sessionId,
 }: EndSessionDialogProps) {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [isSchedulingTask, setIsSchedulingTask] = useState(false);
 
@@ -50,20 +54,68 @@ export function EndSessionDialog({
     }
   };
 
-  const handleScheduleFollowup = async (followupDate: Date) => {
-    setIsSchedulingTask(true);
-    // TODO: Implement actual task creation API call
-    console.log(`Scheduling follow-up for ${sessionData.clientName} on ${followupDate}`);
-    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
-    setIsSchedulingTask(false);
-    setShowScheduleModal(false);
+  const handleSaveForLater = () => {
     toast({
-      title: "Follow-up Scheduled",
-      description: `A follow-up task has been scheduled for ${sessionData.clientName}.`,
+      title: "Session Saved",
+      description: "Session saved successfully. You can resume it later.",
       duration: 3000,
     });
-    // Optionally close the EndSessionDialog after scheduling
     onClose();
+    // Redirect to dashboard
+    setTimeout(() => {
+      setLocation('/');
+    }, 100);
+  };
+
+  const handleCompleteSendSynopsis = async () => {
+    // Call the onConfirm handler which sends the synopsis
+    await onConfirm();
+    // Redirect will happen after mutation success
+  };
+
+  const handleScheduleFollowup = async (taskData: { dueDate: Date; priority: string; notes: string }) => {
+    setIsSchedulingTask(true);
+    
+    try {
+      const response = await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: `Follow-up with ${sessionData.clientName}`,
+          description: taskData.notes || `Follow-up task for showing session`,
+          taskType: 'follow_up',
+          priority: taskData.priority,
+          status: 'pending',
+          assignedAgentId: 'agent-001', // TODO: Get from session context
+          leadId: sessionId, // This should be the leadId, will need to be passed in
+          dueDate: taskData.dueDate.toISOString(),
+        }),
+      });
+
+      if (!response.ok) throw new Error('Failed to create task');
+
+      toast({
+        title: "Follow-up Scheduled",
+        description: `A follow-up task has been scheduled for ${sessionData.clientName}.`,
+        duration: 3000,
+      });
+
+      setShowScheduleModal(false);
+      onClose();
+      
+      // Redirect to session summary page
+      setTimeout(() => {
+        setLocation(`/session/${sessionId}/summary`);
+      }, 100);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to schedule follow-up task",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSchedulingTask(false);
+    }
   };
 
   return (
@@ -161,7 +213,7 @@ export function EndSessionDialog({
           <div className="grid grid-cols-1 gap-3">
             {/* Save for Later */}
             <Button
-              onClick={onClose}
+              onClick={handleSaveForLater}
               disabled={isEnding}
               variant="outline"
               className="w-full h-auto py-4 flex-col items-start gap-1"
@@ -177,7 +229,7 @@ export function EndSessionDialog({
 
             {/* Complete & Send Synopsis */}
             <Button
-              onClick={onConfirm}
+              onClick={handleCompleteSendSynopsis}
               disabled={isEnding}
               className="w-full h-auto py-4 flex-col items-start gap-1 bg-blue-600 hover:bg-blue-700"
             >

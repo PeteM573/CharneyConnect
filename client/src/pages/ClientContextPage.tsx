@@ -299,6 +299,24 @@ export default function ClientContextPage() {
       // Then send the synopsis
       return await sendSynopsisMutation.mutateAsync(sessionId);
     },
+    onSuccess: () => {
+      toast({
+        title: "Session Complete",
+        description: "Synopsis sent successfully",
+      });
+      setShowEndSessionDialog(false);
+      // Redirect to session summary page
+      setTimeout(() => {
+        setLocation(`/session/${sessionId}/summary`);
+      }, 100);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: `Failed to complete session: ${error.message}`,
+        variant: "destructive",
+      });
+    },
   });
 
   // This useEffect is now the engine that powers the live AI.
@@ -570,95 +588,21 @@ export default function ClientContextPage() {
         />
       )}
 
-      {/* End Session Dialog */}
-      <Dialog
-        open={showEndSessionDialog}
-        onOpenChange={setShowEndSessionDialog}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight">
-              End Showing Session
-            </DialogTitle>
-            <DialogDescription className="text-base">
-              How would you like to conclude this session?
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-3 py-4">
-            <div className="bg-muted/50 rounded-lg p-4 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Client:</span>
-                <span className="font-bold">
-                  {lead?.name || "Unknown"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between border-t border-border/30 pt-2">
-                <span className="text-sm font-medium">Units Toured:</span>
-                <span className="font-bold">{touredUnits.length}</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Button
-                onClick={handleSaveAsActive}
-                disabled={
-                  endSessionMutation.isPending ||
-                  sendSynopsisMutation.isPending ||
-                  completeSessionMutation.isPending ||
-                  createFollowupTaskMutation.isPending
-                }
-                className="w-full h-auto py-4 flex-col items-start gap-1 bg-blue-600 hover:bg-blue-700"
-              >
-                <div className="flex items-center gap-2 font-black uppercase text-base">
-                  <Save className="h-5 w-5" />
-                  Save for Later
-                </div>
-                <span className="text-xs font-normal text-blue-100">
-                  Keep session active - resume anytime without sending updates
-                </span>
-              </Button>
-
-              <Button
-                onClick={handleCompleteSession}
-                disabled={
-                  endSessionMutation.isPending ||
-                  sendSynopsisMutation.isPending ||
-                  completeSessionMutation.isPending ||
-                  createFollowupTaskMutation.isPending
-                }
-                className="w-full h-auto py-4 flex-col items-start gap-1 bg-green-600 hover:bg-green-700"
-              >
-                <div className="flex items-center gap-2 font-black uppercase text-base">
-                  <Send className="h-5 w-5" />
-                  {completeSessionMutation.isPending
-                    ? "Completing..."
-                    : "Complete & Send Synopsis"}
-                </div>
-                <span className="text-xs font-normal text-green-100">
-                  End session and email AI-generated recap with floor plans to client
-                </span>
-              </Button>
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowEndSessionDialog(false)}
-              disabled={
-                endSessionMutation.isPending ||
-                sendSynopsisMutation.isPending ||
-                completeSessionMutation.isPending ||
-                createFollowupTaskMutation.isPending
-              }
-              className="w-full"
-            >
-              Cancel
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* End Session Dialog - Now using the updated component */}
+      <EndSessionDialog
+        isOpen={showEndSessionDialog}
+        onClose={() => setShowEndSessionDialog(false)}
+        onConfirm={handleCompleteSession}
+        sessionData={{
+          clientName: lead?.name || "Unknown",
+          projectName: "The Jackson", // TODO: Get from session
+          touredUnitsCount: touredUnits.length,
+          elapsedTime: formatDuration(sessionDuration),
+          startTime: sessionStatus?.startedAt?.toString() || "",
+        }}
+        isEnding={completeSessionMutation.isPending}
+        sessionId={sessionId}
+      />
     </div>
   );
 }
