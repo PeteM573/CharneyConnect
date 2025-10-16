@@ -6,7 +6,7 @@ import type { TouredUnit, UnitWithDetails } from "@shared/schema";
 
 interface RightPanelProps {
   sessionId: string;
-  viewingUnits?: boolean;
+  viewingUnits: boolean;  // Required to control display state
   touredUnits?: TouredUnit[];
   availableUnits?: UnitWithDetails[];
   onEndSession?: () => void;
@@ -17,7 +17,7 @@ interface RightPanelProps {
 
 export function RightPanel({
   sessionId,
-  viewingUnits = false,
+  viewingUnits,
   touredUnits = [],
   availableUnits = [],
   onEndSession,
@@ -62,29 +62,41 @@ export function RightPanel({
 
       {/* Content Area */}
       <div className="flex-1 overflow-auto">
-        {children || (
-          touredUnits.length > 0 ? (
-            <UnitCardsGrid 
-              touredUnits={touredUnits} 
-              availableUnits={availableUnits} 
-              sessionId={sessionId}
-              onUnitClick={onUnitClick}
-            />
-          ) : (
-            <div className="flex items-center justify-center h-full">
-              <div className="text-center space-y-4 p-8 max-w-md">
-                <div className="w-24 h-24 mx-auto bg-muted rounded-lg flex items-center justify-center">
-                  <CheckSquare className="h-12 w-12 text-muted-foreground" />
-                </div>
-                <h3 className="text-2xl font-black uppercase text-muted-foreground">
-                  No Units Selected
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  Check units from the left sidebar to add them to the tour
-                </p>
+        {!viewingUnits ? (
+          <div className="flex items-center justify-center h-full">
+            <div className="text-center space-y-4 p-8 max-w-md">
+              <div className="w-24 h-24 mx-auto bg-muted rounded-lg flex items-center justify-center">
+                <CheckSquare className="h-12 w-12 text-muted-foreground" />
               </div>
+              <h3 className="text-2xl font-black uppercase text-muted-foreground">
+                Ready to Tour
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Select units from the left sidebar and click "View Units" to begin
+              </p>
             </div>
-          )
+          </div>
+        ) : touredUnits.length > 0 ? (
+          <UnitCardsGrid 
+            touredUnits={touredUnits} 
+            availableUnits={availableUnits} 
+            sessionId={sessionId}
+            onUnitClick={onUnitClick}
+          />
+        ) : (
+          <div className="flex items-center justify-center h-full">
+            <div className="text-center space-y-4 p-8 max-w-md">
+              <div className="w-24 h-24 mx-auto bg-muted rounded-lg flex items-center justify-center">
+                <CheckSquare className="h-12 w-12 text-muted-foreground" />
+              </div>
+              <h3 className="text-2xl font-black uppercase text-muted-foreground">
+                No Units Touring
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Check units from the left sidebar to add them to the tour
+              </p>
+            </div>
+          </div>
         )}
       </div>
     </div>

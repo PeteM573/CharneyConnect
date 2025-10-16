@@ -23,12 +23,13 @@ export function LeftSidebar({
   onToggleUnit,
   onViewUnits,
 }: LeftSidebarProps) {
-  // Filter selected units for the toured section
+  // Filter selected units for the toured section (chips)
   const selectedUnits = availableUnits.filter(unit => 
     selectedUnitIds.includes(unit.id)
   );
   
   const handleRemoveUnit = (unitId: string) => {
+    // This will uncheck the checkbox and remove from toured units
     onToggleUnit(unitId, false);
   };
   return (

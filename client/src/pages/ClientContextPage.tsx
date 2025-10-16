@@ -147,6 +147,13 @@ export default function ClientContextPage() {
     enabled: !!sessionId,
   });
 
+  // Sync selectedUnitIds with touredUnits from API
+  useEffect(() => {
+    if (touredUnits.length > 0) {
+      setSelectedUnitIds(touredUnits.map(tu => tu.unitId));
+    }
+  }, [touredUnits]);
+
   // MODIFIED: This mutation now logs a unit as toured via the API
   const logTouredUnitMutation = useMutation({
     mutationFn: async ({
@@ -302,6 +309,7 @@ export default function ClientContextPage() {
   }
 
   const handleUnitToggle = (unitId: string, isChecked: boolean) => {
+    // Update local checkbox state immediately for UI responsiveness
     setSelectedUnitIds((prev) => {
       if (isChecked) {
         return [...prev, unitId];
@@ -309,6 +317,28 @@ export default function ClientContextPage() {
         return prev.filter((id) => id !== unitId);
       }
     });
+
+    // Persist to backend immediately (no need to wait for "View Units" button)
+    logTouredUnitMutation.mutate(
+      { unitId, isToured: isChecked },
+      {
+        onError: (error) => {
+          // Rollback checkbox state on error
+          setSelectedUnitIds((prev) => {
+            if (isChecked) {
+              return prev.filter((id) => id !== unitId);
+            } else {
+              return [...prev, unitId];
+            }
+          });
+          toast({
+            title: "Error",
+            description: `Failed to ${isChecked ? 'add' : 'remove'} unit: ${error.message}`,
+            variant: "destructive",
+          });
+        },
+      }
+    );
   };
 
   const handleUnitCardClick = (unitId: string) => {
@@ -379,7 +409,18 @@ export default function ClientContextPage() {
           touredUnits={touredUnits.map((tu) => tu.unitId)}
           selectedUnitIds={selectedUnitIds}
           onToggleUnit={handleUnitToggle}
-          onViewUnits={() => setViewingUnits(true)}
+          onViewUnits={() => {
+            // Only show right panel if units are selected
+            if (selectedUnitIds.length > 0) {
+              setViewingUnits(true);
+            } else {
+              toast({
+                title: "No Units Selected",
+                description: "Please select at least one unit to view",
+                variant: "destructive",
+              });
+            }
+          }}
         />
         <RightPanel
           sessionId={sessionId}
