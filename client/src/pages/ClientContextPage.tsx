@@ -18,6 +18,7 @@ import { NBASuggestions } from "@/components/NBASuggestions";
 import { LeftSidebar } from "@/components/LeftSidebar";
 import { RightPanel } from "@/components/RightPanel";
 import { ThreeDViewerModal } from "@/components/3DViewerModal";
+import { EndSessionDialog } from "@/components/EndSessionDialog";
 import { useToast } from "@/hooks/use-toast";
 import type { Lead, UnitWithDetails, ViewedUnit, ShowingSession } from "@shared/schema";
 
