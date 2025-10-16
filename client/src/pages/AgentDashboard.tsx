@@ -272,7 +272,7 @@ export default function AgentDashboard() {
                     <Building2 className="h-6 w-6 text-primary" />
                   </div>
                   <div className="flex-1">
-                    <p className="font-black uppercase text-lg">Unit Map</p>
+                    <p className="font-black uppercase text-lg">Sessions</p>
                     <p className="text-sm text-muted-foreground">Browse all inventory</p>
                   </div>
                   <ArrowRight className="h-5 w-5 text-muted-foreground" />

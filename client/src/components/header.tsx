@@ -8,7 +8,7 @@ export function Header() {
 
   const navItems = [
     { path: "/agent/select", label: "Agent", icon: UserCog, testId: "link-agent" },
-    { path: "/", label: "Unit Map", icon: Building2, testId: "link-dashboard" },
+    { path: "/", label: "Sessions", icon: Building2, testId: "link-dashboard" },
     { path: "/leads", label: "Leads", icon: Users, testId: "link-leads" },
   ];
 
