@@ -11,6 +11,7 @@ interface RightPanelProps {
   availableUnits?: UnitWithDetails[];
   onEndSession?: () => void;
   onSaveDraft?: () => void;
+  onUnitClick?: (unitId: string) => void;
   children?: React.ReactNode;
 }
 
@@ -21,6 +22,7 @@ export function RightPanel({
   availableUnits = [],
   onEndSession,
   onSaveDraft,
+  onUnitClick,
   children,
 }: RightPanelProps) {
   return (
@@ -61,26 +63,27 @@ export function RightPanel({
       {/* Content Area */}
       <div className="flex-1 overflow-auto">
         {children || (
-          viewingUnits ? (
-            <UnitCardsGrid touredUnits={touredUnits} availableUnits={availableUnits} sessionId={sessionId} />
+          touredUnits.length > 0 ? (
+            <UnitCardsGrid 
+              touredUnits={touredUnits} 
+              availableUnits={availableUnits} 
+              sessionId={sessionId}
+              onUnitClick={onUnitClick}
+            />
           ) : (
-            touredUnits.length > 0 ? (
-              <UnitCardsGrid touredUnits={touredUnits} availableUnits={availableUnits} sessionId={sessionId} />
-            ) : (
-              <div className="flex items-center justify-center h-full">
-                <div className="text-center space-y-4 p-8 max-w-md">
-                  <div className="w-24 h-24 mx-auto bg-muted rounded-lg flex items-center justify-center">
-                    <CheckSquare className="h-12 w-12 text-muted-foreground" />
-                  </div>
-                  <h3 className="text-2xl font-black uppercase text-muted-foreground">
-                    No Units Selected
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Select units from the left sidebar to begin the showing session
-                  </p>
+            <div className="flex items-center justify-center h-full">
+              <div className="text-center space-y-4 p-8 max-w-md">
+                <div className="w-24 h-24 mx-auto bg-muted rounded-lg flex items-center justify-center">
+                  <CheckSquare className="h-12 w-12 text-muted-foreground" />
                 </div>
+                <h3 className="text-2xl font-black uppercase text-muted-foreground">
+                  No Units Selected
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Check units from the left sidebar to add them to the tour
+                </p>
               </div>
-            )
+            </div>
           )
         )}
       </div>

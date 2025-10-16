@@ -17,6 +17,7 @@ import { ArrowLeft, Save, Send } from "lucide-react";
 import { NBASuggestions } from "@/components/NBASuggestions";
 import { LeftSidebar } from "@/components/LeftSidebar";
 import { RightPanel } from "@/components/RightPanel";
+import { ThreeDViewerModal } from "@/components/3DViewerModal";
 import { useToast } from "@/hooks/use-toast";
 import type { Lead, UnitWithDetails, ViewedUnit, ShowingSession } from "@shared/schema";
 
@@ -79,6 +80,8 @@ export default function ClientContextPage() {
   const [selectedUnitIds, setSelectedUnitIds] = useState<string[]>([]);
   const [viewingUnits, setViewingUnits] = useState(false);
   const [showEndSessionDialog, setShowEndSessionDialog] = useState(false);
+  const [show3DViewer, setShow3DViewer] = useState(false);
+  const [selectedViewerUnitId, setSelectedViewerUnitId] = useState<string | null>(null);
   const { toast } = useToast();
 
   // --- ALL DATA FETCHING HOOKS GO HERE, UNCONDITIONALLY ---
@@ -308,6 +311,11 @@ export default function ClientContextPage() {
     });
   };
 
+  const handleUnitCardClick = (unitId: string) => {
+    setSelectedViewerUnitId(unitId);
+    setShow3DViewer(true);
+  };
+
   // const handleViewUnits = async () => {
   //   if (selectedUnitIds.length === 0) return;
 
@@ -375,13 +383,28 @@ export default function ClientContextPage() {
         />
         <RightPanel
           sessionId={sessionId}
-          viewingUnits={viewingUnits} // You might want to always show this panel now
-          touredUnits={touredUnits} // Pass the full toured unit objects here
+          viewingUnits={viewingUnits}
+          touredUnits={touredUnits}
           availableUnits={availableUnits}
           onEndSession={() => setShowEndSessionDialog(true)}
           onSaveDraft={handleSaveDraft}
+          onUnitClick={handleUnitCardClick}
         />
       </div>
+
+      {/* 3D Viewer Modal */}
+      {selectedViewerUnitId && (
+        <ThreeDViewerModal
+          isOpen={show3DViewer}
+          onClose={() => {
+            setShow3DViewer(false);
+            setSelectedViewerUnitId(null);
+          }}
+          projectId={sessionStatus?.projectId || ""}
+          unitNumber={availableUnits.find(u => u.id === selectedViewerUnitId)?.unitNumber}
+          floorPlanImageUrl={availableUnits.find(u => u.id === selectedViewerUnitId)?.floorPlan?.imgUrl}
+        />
+      )}
 
       {/* End Session Dialog */}
       <Dialog

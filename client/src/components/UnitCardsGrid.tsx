@@ -7,7 +7,14 @@ interface UnitCardsGridProps {
   sessionId: string;
 }
 
-export function UnitCardsGrid({ touredUnits, availableUnits, sessionId }: UnitCardsGridProps) {
+interface UnitCardsGridProps {
+  touredUnits: TouredUnit[];
+  availableUnits: UnitWithDetails[];
+  sessionId: string;
+  onUnitClick?: (unitId: string) => void;
+}
+
+export function UnitCardsGrid({ touredUnits, availableUnits, sessionId, onUnitClick }: UnitCardsGridProps) {
   // Map toured units to their full unit details
   const unitsWithDetails = touredUnits.map(touredUnit => {
     const unitDetails = availableUnits.find(u => u.id === touredUnit.unitId);
@@ -25,10 +32,10 @@ export function UnitCardsGrid({ touredUnits, availableUnits, sessionId }: UnitCa
             <div className="text-4xl font-black text-muted-foreground">📦</div>
           </div>
           <h3 className="text-2xl font-black uppercase text-muted-foreground">
-            No Units to Display
+            No Units Selected
           </h3>
           <p className="text-sm text-muted-foreground">
-            Select units from the left sidebar to begin
+            Check units from the left sidebar to add them to the tour
           </p>
         </div>
       </div>
@@ -39,19 +46,20 @@ export function UnitCardsGrid({ touredUnits, availableUnits, sessionId }: UnitCa
     <div className="p-6">
       <div className="mb-6">
         <h2 className="text-2xl font-black uppercase tracking-tight">
-          Selected Units ({unitsWithDetails.length})
+          Touring Units ({unitsWithDetails.length})
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Review and tour these units with your client
+          Click any card to view in 3D or add notes
         </p>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {unitsWithDetails.map(({ touredUnit, unitDetails }) => (
           <TouredUnitCard
             key={touredUnit.id}
             unit={unitDetails!}
             touredUnit={touredUnit}
             sessionId={sessionId}
+            onCardClick={onUnitClick}
           />
         ))}
       </div>
