@@ -20,6 +20,11 @@ export function TouredUnitCard({ unit, touredUnit, sessionId, onCardClick }: Tou
   const updateMutation = useUpdateTouredUnit(sessionId);
   const { toast } = useToast();
 
+  // Sync notes state when touredUnit.agentNotes changes (e.g., when data loads from API)
+  useEffect(() => {
+    setNotes(touredUnit.agentNotes || "");
+  }, [touredUnit.agentNotes]);
+
   const formatPrice = (price: string | number): string => {
     const numPrice = typeof price === "string" ? parseFloat(price) : price;
     if (isNaN(numPrice)) return "N/A";
