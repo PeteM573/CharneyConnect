@@ -3,7 +3,6 @@ import {
   QueryFunction,
   useMutation,
   useQuery,
-  useQueryClient,
 } from "@tanstack/react-query";
 
 async function throwIfResNotOk(res: Response) {

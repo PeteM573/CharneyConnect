@@ -337,9 +337,6 @@ export default function ClientContextPage() {
     console.log("Save draft clicked");
   };
 
-  // MODIFIED: Added projectId to RightPanel
-  const projectId = sessionStatus?.projectId;
-
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
@@ -378,11 +375,10 @@ export default function ClientContextPage() {
         />
         <RightPanel
           sessionId={sessionId}
-          projectId={projectId}
-          viewingUnits={viewingUnits}
-          touredUnits={touredUnits}
+          viewingUnits={viewingUnits} // You might want to always show this panel now
+          touredUnits={touredUnits} // Pass the full toured unit objects here
           availableUnits={availableUnits}
-          onEndSession={handleEndSession}
+          onEndSession={() => setShowEndSessionDialog(true)}
           onSaveDraft={handleSaveDraft}
         />
       </div>

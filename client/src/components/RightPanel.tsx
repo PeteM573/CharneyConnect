@@ -6,7 +6,6 @@ import type { TouredUnit, UnitWithDetails } from "@shared/schema";
 
 interface RightPanelProps {
   sessionId: string;
-  projectId: string;
   viewingUnits?: boolean;
   touredUnits?: TouredUnit[];
   availableUnits?: UnitWithDetails[];
@@ -17,7 +16,6 @@ interface RightPanelProps {
 
 export function RightPanel({
   sessionId,
-  projectId,
   viewingUnits = false,
   touredUnits = [],
   availableUnits = [],
@@ -64,10 +62,10 @@ export function RightPanel({
       <div className="flex-1 overflow-auto">
         {children || (
           viewingUnits ? (
-            <UnitCardsGrid touredUnits={touredUnits} availableUnits={availableUnits} sessionId={sessionId} projectId={projectId} />
+            <UnitCardsGrid touredUnits={touredUnits} availableUnits={availableUnits} sessionId={sessionId} />
           ) : (
             touredUnits.length > 0 ? (
-              <UnitCardsGrid touredUnits={touredUnits} availableUnits={availableUnits} sessionId={sessionId} projectId={projectId} />
+              <UnitCardsGrid touredUnits={touredUnits} availableUnits={availableUnits} sessionId={sessionId} />
             ) : (
               <div className="flex items-center justify-center h-full">
                 <div className="text-center space-y-4 p-8 max-w-md">

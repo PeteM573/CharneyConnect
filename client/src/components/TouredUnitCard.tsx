@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Bed, Bath, Square, Eye, ExternalLink, Trash2 } from "lucide-react";
+import { Bed, Bath, Square, Eye, ExternalLink } from "lucide-react";
 import { useUpdateTouredUnit } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { debounce } from "@/lib/debounce";
@@ -13,11 +13,10 @@ interface TouredUnitCardProps {
   unit: UnitWithDetails;
   touredUnit: TouredUnit;
   sessionId: string;
-  onCardClick?: (unitNumber: string) => void;
-  onDelete?: (touredUnitId: string) => void;
+  onCardClick?: (unitId: string) => void;
 }
 
-export function TouredUnitCard({ unit, touredUnit, sessionId, onCardClick, onDelete }: TouredUnitCardProps) {
+export function TouredUnitCard({ unit, touredUnit, sessionId, onCardClick }: TouredUnitCardProps) {
   const [notes, setNotes] = useState(touredUnit.agentNotes || "");
   const updateMutation = useUpdateTouredUnit(sessionId);
   const { toast } = useToast();
@@ -84,14 +83,7 @@ export function TouredUnitCard({ unit, touredUnit, sessionId, onCardClick, onDel
 
   const handleCardClick = () => {
     if (onCardClick) {
-      onCardClick(unit.unitNumber);
-    }
-  };
-
-  const handleDelete = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (onDelete && confirm(`Remove Unit ${unit.unitNumber} from toured units?`)) {
-      onDelete(touredUnit.id);
+      onCardClick(unit.id);
     }
   };
 
@@ -197,18 +189,17 @@ export function TouredUnitCard({ unit, touredUnit, sessionId, onCardClick, onDel
             variant="outline"
             className="flex-1"
             size="sm"
-            onClick={handleCardClick}
+            onClick={(e) => e.stopPropagation()}
           >
             <Eye className="h-4 w-4 mr-2" />
-            View 3D & Floor Plan
+            View Details
           </Button>
           <Button
             variant="outline"
             size="sm"
-            onClick={handleDelete}
-            className="text-destructive hover:bg-destructive/10"
+            onClick={(e) => e.stopPropagation()}
           >
-            <Trash2 className="h-4 w-4" />
+            <ExternalLink className="h-4 w-4" />
           </Button>
         </div>
       </CardContent>
