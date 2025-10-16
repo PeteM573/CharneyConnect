@@ -304,17 +304,23 @@ export default function ClientContextPage() {
 
   const handleUnitToggle = (unitId: string, isChecked: boolean) => {
     if (isChecked) {
-      // Prevent duplicate adds - check if already in selectedUnitIds or touredUnits
-      const alreadySelected = selectedUnitIds.includes(unitId);
-      const alreadyToured = touredUnits.some(tu => tu.unitId === unitId);
-      
-      if (alreadySelected || alreadyToured) {
-        console.log(`Unit ${unitId} already selected/toured - preventing duplicate`);
-        return;
-      }
-      
-      // Add to local state immediately for responsive UI
-      setSelectedUnitIds(prev => [...prev, unitId]);
+      // Use functional update with Set to prevent duplicates
+      setSelectedUnitIds(prev => {
+        // Check if already in array
+        if (prev.includes(unitId)) {
+          console.log(`Unit ${unitId} already selected - preventing duplicate`);
+          return prev;
+        }
+        
+        // Check if already toured in database
+        const alreadyToured = touredUnits.some(tu => tu.unitId === unitId);
+        if (alreadyToured) {
+          console.log(`Unit ${unitId} already toured - preventing duplicate`);
+          return prev;
+        }
+        
+        return [...prev, unitId];
+      });
     } else {
       // Remove from local state
       setSelectedUnitIds(prev => prev.filter(id => id !== unitId));
@@ -375,13 +381,16 @@ export default function ClientContextPage() {
   const handleViewUnits = async () => {
     if (selectedUnitIds.length === 0) return;
 
+    // Use Set to remove any duplicates that might have snuck in
+    const uniqueSelectedIds = Array.from(new Set(selectedUnitIds));
+    
     // Create toured_units records for all selected units that aren't already toured
-    const untouredUnitIds = selectedUnitIds.filter(
+    const untouredUnitIds = uniqueSelectedIds.filter(
       unitId => !touredUnits.some(tu => tu.unitId === unitId)
     );
 
     console.log(`Creating toured units for: ${untouredUnitIds.join(', ')}`);
-    console.log(`Already toured (skipping): ${selectedUnitIds.filter(id => !untouredUnitIds.includes(id)).join(', ')}`);
+    console.log(`Already toured (skipping): ${uniqueSelectedIds.filter(id => !untouredUnitIds.includes(id)).join(', ')}`);
 
     // Use a Set to track units being processed to prevent double mutations
     const processingUnits = new Set<string>();
