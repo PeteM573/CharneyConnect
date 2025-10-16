@@ -8,7 +8,8 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import FloorplanViewer3D from "@/components/FloorplanViewer3D";
-import { Building2, Image as ImageIcon } from "lucide-react";
+import { Building2, Image as ImageIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface ThreeDViewerModalProps {
   isOpen: boolean;
@@ -26,6 +27,9 @@ interface ThreeDViewerModalProps {
   activeVisitId?: string | null;
   viewedUnitIds?: Set<string>;
   vizMode?: "LIVE" | "GALLERY";
+  onSwitchUnit?: (direction: 'prev' | 'next') => void;
+  currentUnitIndex?: number;
+  totalUnits?: number;
 }
 
 export function ThreeDViewerModal({
@@ -40,6 +44,9 @@ export function ThreeDViewerModal({
   activeVisitId = null,
   viewedUnitIds = new Set(),
   vizMode = "LIVE",
+  onSwitchUnit,
+  currentUnitIndex = 0,
+  totalUnits = 0,
 }: ThreeDViewerModalProps) {
   const [activeTab, setActiveTab] = useState<"3d" | "floorplan">("3d");
 
@@ -68,9 +75,38 @@ export function ThreeDViewerModal({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-[95vw] max-h-[95vh] w-full h-full p-0">
         <DialogHeader className="px-6 pt-6 pb-0">
-          <DialogTitle className="font-black uppercase tracking-tight">
-            {unitNumber ? `UNIT ${unitNumber}` : "BUILDING VIEWER"}
-          </DialogTitle>
+          <div className="flex items-center justify-between">
+            <DialogTitle className="font-black uppercase tracking-tight">
+              {unitNumber ? `UNIT ${unitNumber}` : "BUILDING VIEWER"}
+            </DialogTitle>
+            
+            {/* Unit Navigation Controls */}
+            {onSwitchUnit && totalUnits > 1 && (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => onSwitchUnit('prev')}
+                  disabled={currentUnitIndex === 0}
+                  className="h-8 w-8"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="text-sm text-muted-foreground font-medium px-2">
+                  {currentUnitIndex + 1} / {totalUnits}
+                </span>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => onSwitchUnit('next')}
+                  disabled={currentUnitIndex === totalUnits - 1}
+                  className="h-8 w-8"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+          </div>
         </DialogHeader>
 
         <Tabs

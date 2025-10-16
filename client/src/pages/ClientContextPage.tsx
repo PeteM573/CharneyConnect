@@ -82,6 +82,7 @@ export default function ClientContextPage() {
   const [showEndSessionDialog, setShowEndSessionDialog] = useState(false);
   const [show3DViewer, setShow3DViewer] = useState(false);
   const [selectedViewerUnitId, setSelectedViewerUnitId] = useState<string | null>(null);
+  const [activeModalUnit, setActiveModalUnit] = useState<UnitWithDetails | null>(null);
   const { toast } = useToast();
 
   // --- ALL DATA FETCHING HOOKS GO HERE, UNCONDITIONALLY ---
@@ -338,8 +339,35 @@ export default function ClientContextPage() {
   };
 
   const handleUnitCardClick = (unitId: string) => {
-    setSelectedViewerUnitId(unitId);
-    setShow3DViewer(true);
+    const unit = availableUnits.find(u => u.id === unitId);
+    if (unit) {
+      setActiveModalUnit(unit);
+      setShow3DViewer(true);
+    }
+  };
+
+  const handleSwitchUnit = (direction: 'prev' | 'next') => {
+    if (!activeModalUnit) return;
+    
+    const currentIndex = touredUnits.findIndex(tu => tu.unitId === activeModalUnit.id);
+    if (currentIndex === -1) return;
+    
+    const newIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
+    
+    // Check bounds
+    if (newIndex < 0 || newIndex >= touredUnits.length) return;
+    
+    const nextUnit = availableUnits.find(u => u.id === touredUnits[newIndex]?.unitId);
+    
+    if (nextUnit) {
+      // Close current modal, open new one with slight delay for smooth transition
+      setShow3DViewer(false);
+      setActiveModalUnit(null);
+      setTimeout(() => {
+        setActiveModalUnit(nextUnit);
+        setShow3DViewer(true);
+      }, 100);
+    }
   };
 
   const handleViewUnits = async () => {
@@ -439,16 +467,19 @@ export default function ClientContextPage() {
       </div>
 
       {/* 3D Viewer Modal */}
-      {selectedViewerUnitId && (
+      {activeModalUnit && (
         <ThreeDViewerModal
           isOpen={show3DViewer}
           onClose={() => {
             setShow3DViewer(false);
-            setSelectedViewerUnitId(null);
+            setActiveModalUnit(null);
           }}
           projectId={sessionStatus?.projectId || ""}
-          unitNumber={availableUnits.find(u => u.id === selectedViewerUnitId)?.unitNumber}
-          floorPlanImageUrl={availableUnits.find(u => u.id === selectedViewerUnitId)?.floorPlan?.imgUrl}
+          unitNumber={activeModalUnit.unitNumber}
+          floorPlanImageUrl={activeModalUnit.floorPlan?.imgUrl}
+          onSwitchUnit={touredUnits.length > 1 ? handleSwitchUnit : undefined}
+          currentUnitIndex={touredUnits.findIndex(tu => tu.unitId === activeModalUnit.id)}
+          totalUnits={touredUnits.length}
         />
       )}
 
