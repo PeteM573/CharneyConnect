@@ -569,7 +569,6 @@ export default function ClientContextPage() {
               <Button
                 onClick={handleCompleteSession}
                 disabled={
-                  saveAsActiveMutation.isPending ||
                   endSessionMutation.isPending ||
                   sendSynopsisMutation.isPending ||
                   completeSessionMutation.isPending
