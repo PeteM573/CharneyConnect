@@ -304,6 +304,15 @@ export default function ClientContextPage() {
 
   const handleUnitToggle = (unitId: string, isChecked: boolean) => {
     if (isChecked) {
+      // Prevent duplicate adds - check if already in selectedUnitIds or touredUnits
+      const alreadySelected = selectedUnitIds.includes(unitId);
+      const alreadyToured = touredUnits.some(tu => tu.unitId === unitId);
+      
+      if (alreadySelected || alreadyToured) {
+        console.log(`Unit ${unitId} already selected/toured - preventing duplicate`);
+        return;
+      }
+      
       // Add to local state immediately for responsive UI
       setSelectedUnitIds(prev => [...prev, unitId]);
     } else {
@@ -371,18 +380,36 @@ export default function ClientContextPage() {
       unitId => !touredUnits.some(tu => tu.unitId === unitId)
     );
 
+    console.log(`Creating toured units for: ${untouredUnitIds.join(', ')}`);
+    console.log(`Already toured (skipping): ${selectedUnitIds.filter(id => !untouredUnitIds.includes(id)).join(', ')}`);
+
+    // Use a Set to track units being processed to prevent double mutations
+    const processingUnits = new Set<string>();
+
     // Batch create toured units
     for (const unitId of untouredUnitIds) {
+      // Skip if already processing this unit
+      if (processingUnits.has(unitId)) {
+        console.log(`Unit ${unitId} already being processed - skipping duplicate`);
+        continue;
+      }
+      
+      processingUnits.add(unitId);
+      
       logTouredUnitMutation.mutate(
         { unitId, isToured: true },
         {
           onError: (error) => {
+            processingUnits.delete(unitId); // Remove from processing on error
             toast({
               title: "Error",
               description: `Failed to log unit ${unitId}: ${error.message}`,
               variant: "destructive",
             });
           },
+          onSettled: () => {
+            processingUnits.delete(unitId); // Clean up after completion
+          }
         }
       );
     }
