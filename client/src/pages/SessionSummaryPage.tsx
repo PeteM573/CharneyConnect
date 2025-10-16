@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { useLocation, useParams } from "wouter";
+import { useLocation, useRoute } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,8 +33,8 @@ interface TouredUnit {
 }
 
 export default function SessionSummaryPage() {
-  const [, params] = useParams<{ sessionId: string }>();
-  const sessionId = params.sessionId;
+  const [match, params] = useRoute("/session/:sessionId/summary");
+  const sessionId = params?.sessionId;
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [editedSynopsis, setEditedSynopsis] = useState("");
