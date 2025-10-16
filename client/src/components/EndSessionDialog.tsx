@@ -71,10 +71,37 @@ export function EndSessionDialog({
     }, 100);
   };
 
-  const handleCompleteSendSynopsis = async () => {
-    // Call the onConfirm handler which sends the synopsis
-    await onConfirm();
-    // Redirect will happen after mutation success
+  const handleLogAndEditSynopsis = async () => {
+    try {
+      // PATCH session to 'completed'
+      const response = await fetch(`/api/showing-sessions/${sessionId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'completed' }),
+      });
+
+      if (!response.ok) throw new Error('Failed to complete session');
+
+      toast({
+        title: "Session Completed",
+        description: "Review and edit the AI synopsis before sending",
+        duration: 3000,
+      });
+
+      onClose();
+      
+      // Navigate to summary page
+      setTimeout(() => {
+        setLocation(`/session/${sessionId}/summary`);
+      }, 100);
+    } catch (error) {
+      console.error('Failed to complete session:', error);
+      toast({
+        title: "Error",
+        description: "Failed to end session",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleScheduleFollowup = async (taskData: { dueDate: Date; priority: string; notes: string }) => {
@@ -231,18 +258,18 @@ export function EndSessionDialog({
               </span>
             </Button>
 
-            {/* Complete & Send Synopsis */}
+            {/* Log & Edit Synopsis */}
             <Button
-              onClick={handleCompleteSendSynopsis}
+              onClick={handleLogAndEditSynopsis}
               disabled={isEnding}
               className="w-full h-auto py-4 flex-col items-start gap-1 bg-blue-600 hover:bg-blue-700"
             >
               <div className="flex items-center gap-2 font-black uppercase text-base">
                 <Send className="h-5 w-5" />
-                {isEnding ? "Completing..." : "Complete & Send Synopsis"}
+                Log & Edit Synopsis
               </div>
               <span className="text-xs font-normal text-blue-100">
-                End session and email AI-generated recap with floor plans to client
+                End session and review AI-generated synopsis before sending
               </span>
             </Button>
 

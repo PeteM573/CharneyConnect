@@ -21,6 +21,7 @@ import PortalView from "@/pages/PortalView";
 import NotFound from "./pages/not-found";
 import ClientContextPage from "./pages/ClientContextPage";
 import TasksPage from "./pages/TasksPage";
+import SessionSummaryPage from "./pages/SessionSummaryPage";
 
 function Router() {
   return (
@@ -35,6 +36,7 @@ function Router() {
       <Route path="/agent/project-select" component={ProjectSelect} />
       {/* Main session context page - uses ShowingSessionLayout temporarily */}
       <Route path="/session/:sessionId" component={ClientContextPage} />
+      <Route path="/session/:sessionId/summary" component={SessionSummaryPage} />
       <Route path="/showing/:mode?" component={ShowingSessionLayout} />
       <Route path="/manager" component={ManagerView} />
       <Route path="/unit/:projectId/:unitNumber/leads" component={UnitLeads} />
