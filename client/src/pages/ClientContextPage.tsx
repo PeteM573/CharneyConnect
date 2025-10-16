@@ -475,11 +475,6 @@ export default function ClientContextPage() {
     }
   };
 
-  const handleSaveDraft = () => {
-    // TODO: Implement save draft functionality
-    console.log("Save draft clicked");
-  };
-
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
@@ -521,9 +516,11 @@ export default function ClientContextPage() {
           viewingUnits={viewingUnits}
           touredUnits={touredUnits}
           availableUnits={availableUnits}
-          onEndSession={() => setShowEndSessionDialog(true)}
-          onSaveDraft={handleSaveDraft}
-          onUnitClick={handleUnitCardClick}
+          onEndSession={handleEndSession}
+          onUnitClick={(unitId) => {
+            // TODO: Implement unit detail view
+            console.log("Unit clicked:", unitId);
+          }}
         />
       </div>
 

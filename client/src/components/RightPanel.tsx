@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Save, X, CheckSquare } from "lucide-react";
+import { X, CheckSquare } from "lucide-react";
 import { UnitCardsGrid } from "@/components/UnitCardsGrid";
 import type { TouredUnit, UnitWithDetails } from "@shared/schema";
 
@@ -10,7 +10,6 @@ interface RightPanelProps {
   touredUnits?: TouredUnit[];
   availableUnits?: UnitWithDetails[];
   onEndSession?: () => void;
-  onSaveDraft?: () => void;
   onUnitClick?: (unitId: string) => void;
   children?: React.ReactNode;
 }
@@ -21,7 +20,6 @@ export function RightPanel({
   touredUnits = [],
   availableUnits = [],
   onEndSession,
-  onSaveDraft,
   onUnitClick,
   children,
 }: RightPanelProps) {
@@ -39,15 +37,6 @@ export function RightPanel({
             </Badge>
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={onSaveDraft}
-              className="font-bold uppercase"
-              disabled={touredUnits.length === 0}
-            >
-              <Save className="h-4 w-4 mr-2" />
-              Save Draft
-            </Button>
             <Button
               variant="destructive"
               onClick={onEndSession}
