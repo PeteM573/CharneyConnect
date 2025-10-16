@@ -18,8 +18,9 @@ import ManagerView from "@/pages/manager-view";
 import UnitLeads from "@/pages/unit-leads";
 import BuyerPortalStub from "@/pages/portal/BuyerPortalStub";
 import PortalView from "@/pages/PortalView";
-import NotFound from "@/pages/not-found";
-import ClientContextPage from "@/pages/ClientContextPage";
+import NotFound from "./pages/not-found";
+import ClientContextPage from "./pages/ClientContextPage";
+import TasksPage from "./pages/TasksPage";
 
 function Router() {
   return (
@@ -39,6 +40,7 @@ function Router() {
       <Route path="/unit/:projectId/:unitNumber/leads" component={UnitLeads} />
       <Route path="/portal/:leadId" component={BuyerPortalStub} />
       <Route path="/portal/:token" component={PortalView} />
+      <Route path="/tasks" component={TasksPage} />
       <Route component={NotFound} />
     </Switch>
   );

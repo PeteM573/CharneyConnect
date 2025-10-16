@@ -229,7 +229,7 @@ export default function AgentDashboard() {
                   <Button
                     variant="outline"
                     className="w-full uppercase font-black gap-2"
-                    onClick={() => setLocation('/leads')}
+                    onClick={() => setLocation('/tasks')}
                     data-testid="button-follow-ups"
                   >
                     <AlertCircle className="h-4 w-4" />
