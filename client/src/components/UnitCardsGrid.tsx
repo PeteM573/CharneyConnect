@@ -5,16 +5,11 @@ interface UnitCardsGridProps {
   touredUnits: TouredUnit[];
   availableUnits: UnitWithDetails[];
   sessionId: string;
-}
-
-interface UnitCardsGridProps {
-  touredUnits: TouredUnit[];
-  availableUnits: UnitWithDetails[];
-  sessionId: string;
   onUnitClick?: (unitId: string) => void;
+  onUnitDelete: (unitId: string) => void;
 }
 
-export function UnitCardsGrid({ touredUnits, availableUnits, sessionId, onUnitClick }: UnitCardsGridProps) {
+export function UnitCardsGrid({ touredUnits, availableUnits, sessionId, onUnitClick, onUnitDelete }: UnitCardsGridProps) {
   // Map toured units to their full unit details
   const unitsWithDetails = touredUnits.map(touredUnit => {
     const unitDetails = availableUnits.find(u => u.id === touredUnit.unitId);
@@ -60,6 +55,7 @@ export function UnitCardsGrid({ touredUnits, availableUnits, sessionId, onUnitCl
             touredUnit={touredUnit}
             sessionId={sessionId}
             onCardClick={onUnitClick}
+            onDelete={onUnitDelete}
           />
         ))}
       </div>

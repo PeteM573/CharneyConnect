@@ -443,6 +443,11 @@ export default function ClientContextPage() {
     }, 100);
   };
 
+  const handleUnitDelete = (unitId: string) => {
+    // Remove from selectedUnitIds to uncheck the checkbox
+    setSelectedUnitIds(prev => prev.filter(id => id !== unitId));
+  };
+
   const handleEndSession = () => {
     setShowEndSessionDialog(true);
   };
@@ -502,6 +507,7 @@ export default function ClientContextPage() {
           availableUnits={availableUnits}
           onEndSession={handleEndSession}
           onUnitClick={handleUnitCardClick}
+          onUnitDelete={handleUnitDelete}
         />
       </div>
 

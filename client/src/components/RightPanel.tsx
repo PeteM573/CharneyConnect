@@ -11,6 +11,7 @@ interface RightPanelProps {
   availableUnits?: UnitWithDetails[];
   onEndSession?: () => void;
   onUnitClick?: (unitId: string) => void;
+  onUnitDelete?: (unitId: string) => void;
   children?: React.ReactNode;
 }
 
@@ -21,6 +22,7 @@ export function RightPanel({
   availableUnits = [],
   onEndSession,
   onUnitClick,
+  onUnitDelete,
   children,
 }: RightPanelProps) {
   return (
@@ -71,6 +73,7 @@ export function RightPanel({
             availableUnits={availableUnits} 
             sessionId={sessionId}
             onUnitClick={onUnitClick}
+            onUnitDelete={onUnitDelete}
           />
         ) : (
           <div className="flex items-center justify-center h-full">

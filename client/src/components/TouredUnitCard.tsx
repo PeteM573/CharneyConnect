@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Bed, Bath, Square, Trash2 } from "lucide-react";
-import { useUpdateTouredUnit } from "@/lib/queryClient";
+import { useUpdateTouredUnit, useRemoveTouredUnit } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { debounce } from "@/lib/debounce";
 import type { UnitWithDetails, TouredUnit } from "@shared/schema";
@@ -13,11 +13,13 @@ interface TouredUnitCardProps {
   touredUnit: TouredUnit;
   sessionId: string;
   onCardClick?: (unitId: string) => void;
+  onDelete?: (unitId: string) => void;
 }
 
-export function TouredUnitCard({ unit, touredUnit, sessionId, onCardClick }: TouredUnitCardProps) {
+export function TouredUnitCard({ unit, touredUnit, sessionId, onCardClick, onDelete }: TouredUnitCardProps) {
   const [notes, setNotes] = useState(touredUnit.agentNotes || "");
   const updateMutation = useUpdateTouredUnit(sessionId);
+  const removeMutation = useRemoveTouredUnit(sessionId);
   const { toast } = useToast();
 
   // Sync notes state when touredUnit.agentNotes changes (e.g., when data loads from API)
@@ -74,6 +76,33 @@ export function TouredUnitCard({ unit, touredUnit, sessionId, onCardClick }: Tou
     }
   };
 
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent card click
+    
+    removeMutation.mutate(
+      { touredUnitId: touredUnit.id },
+      {
+        onSuccess: () => {
+          toast({
+            title: "Unit Removed",
+            description: "Unit removed from tour successfully",
+          });
+          // Notify parent to uncheck the checkbox
+          if (onDelete) {
+            onDelete(unit.id);
+          }
+        },
+        onError: (error) => {
+          toast({
+            title: "Error",
+            description: `Failed to remove unit: ${error.message}`,
+            variant: "destructive",
+          });
+        },
+      }
+    );
+  };
+
   return (
     <Card
       className="hover:shadow-lg transition-all duration-200 cursor-pointer overflow-hidden"
@@ -92,6 +121,15 @@ export function TouredUnitCard({ unit, touredUnit, sessionId, onCardClick }: Tou
               {formatPrice(unit.price)}
             </p>
           </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleDelete}
+            disabled={removeMutation.isPending}
+            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
         </div>
       </CardHeader>
 
