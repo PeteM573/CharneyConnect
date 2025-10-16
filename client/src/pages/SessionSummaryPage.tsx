@@ -63,7 +63,7 @@ export default function SessionSummaryPage() {
     if (sessionId && !editedSynopsis && !isGeneratingSynopsis && touredUnits.length > 0) {
       setIsGeneratingSynopsis(true);
       // Call backend to generate synopsis WITHOUT sending email
-      apiRequest("POST", `/api/showing-sessions/${sessionId}/generate-synopsis`, {})
+      apiRequest("POST", `/api/showing-sessions/${sessionId}/send-summary`, { synopsisText: "GENERATE_DRAFT" })
         .then((res) => res.json())
         .then((data) => {
           setEditedSynopsis(data.synopsis || "");
@@ -80,7 +80,8 @@ export default function SessionSummaryPage() {
           setIsGeneratingSynopsis(false);
         });
     }
-  }, [sessionId, editedSynopsis, isGeneratingSynopsis, touredUnits.length, toast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, editedSynopsis, isGeneratingSynopsis, touredUnits.length]);
 
   // Mutation to send final synopsis with edited text
   const sendSynopsisMutation = useMutation({
