@@ -66,7 +66,7 @@ const fetchNBASuggestions = async (
 // --- END OF NEW FUNCTION ---
 
 export default function ClientContextPage() {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const [, params] = useRoute("/session/:sessionId");
   const sessionId = params?.sessionId || null;
   // --- LOG #1: PROVE THE COMPONENT IS RENDERING ---
@@ -211,7 +211,10 @@ export default function ClientContextPage() {
       title: "Session Saved",
       description: "Session saved successfully. You can resume it later.",
     });
-    setLocation("/agent-dashboard");
+    // Use a slight delay to ensure toast renders before navigation
+    setTimeout(() => {
+      setLocation("/agent-dashboard");
+    }, 100);
   };
 
   // Mutation to end session (mark as completed)
