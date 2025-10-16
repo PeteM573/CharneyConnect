@@ -107,9 +107,9 @@ export function EndSessionDialog({
       setShowScheduleModal(false);
       onClose();
       
-      // Redirect to session summary page
+      // Redirect to agent dashboard
       setTimeout(() => {
-        setLocation(`/session/${sessionId}/summary`);
+        setLocation('/');
       }, 100);
     } catch (error) {
       toast({
