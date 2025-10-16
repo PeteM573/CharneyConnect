@@ -73,18 +73,36 @@ export function EndSessionDialog({
 
   const handleLogAndEditSynopsis = async () => {
     try {
-      // PATCH session to 'completed'
-      await apiRequest(
-        'PATCH',
-        `/api/showing-sessions/${sessionId}/status`,
-        { status: 'completed' }
+      // Only PATCH if session is still in_progress
+      // If already completed, just navigate to summary
+      const sessionStatusResponse = await apiRequest(
+        'GET',
+        `/api/showing-sessions/${sessionId}`,
+        undefined
       );
+      const sessionData = await sessionStatusResponse.json();
 
-      toast({
-        title: "Session Completed",
-        description: "Review and edit the AI synopsis before sending",
-        duration: 3000,
-      });
+      if (sessionData.status === 'in_progress') {
+        // PATCH session to 'completed'
+        await apiRequest(
+          'PATCH',
+          `/api/showing-sessions/${sessionId}/status`,
+          { status: 'completed' }
+        );
+
+        toast({
+          title: "Session Completed",
+          description: "Review and edit the AI synopsis before sending",
+          duration: 3000,
+        });
+      } else if (sessionData.status === 'completed') {
+        // Already completed, just navigate
+        toast({
+          title: "Opening Synopsis",
+          description: "Navigating to session summary",
+          duration: 2000,
+        });
+      }
 
       onClose();
 
@@ -96,7 +114,7 @@ export function EndSessionDialog({
       console.error('Failed to complete session:', error);
       toast({
         title: "Error",
-        description: "Failed to end session",
+        description: error instanceof Error ? error.message : "Failed to process session",
         variant: "destructive",
       });
     }
