@@ -10,7 +10,7 @@ import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 import { db } from "./db";
-import { eq, and, sql, desc, asc } from "drizzle-orm";
+import { eq, and, sql, desc, asc, inArray } from "drizzle-orm";
 import {
   units,
   floorPlans,
@@ -22,6 +22,8 @@ import {
   leads,
   activities,
   tasks,
+  deals,
+  portalLinks,
 } from "@shared/schema";
 import {
   PIPELINE_STAGES,
@@ -559,7 +561,7 @@ Keep it concise, friendly, and action-oriented.`;
 
           const result = await model.generateContent(synopsisPrompt);
           synopsis = result.response.text();
-          
+
           console.log(
             `[Synopsis Generated] Session: ${sessionId}, Lead: ${lead.name}`,
           );
