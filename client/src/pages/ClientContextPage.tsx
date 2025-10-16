@@ -148,6 +148,16 @@ export default function ClientContextPage() {
     enabled: !!sessionId,
   });
 
+  // Initialize selectedUnitIds from already-toured units when they load
+  useEffect(() => {
+    if (touredUnits.length > 0 && selectedUnitIds.length === 0) {
+      const touredUnitIds = touredUnits.map(tu => tu.unitId);
+      console.log(`[ClientContextPage] Initializing selectedUnitIds from ${touredUnitIds.length} toured units:`, touredUnitIds);
+      setSelectedUnitIds(touredUnitIds);
+    }
+  }, [touredUnits]);
+
+
   // MODIFIED: This mutation now logs a unit as toured via the API
   const logTouredUnitMutation = useMutation({
     mutationFn: async ({
@@ -331,13 +341,6 @@ export default function ClientContextPage() {
         // Check if already in array
         if (prev.includes(unitId)) {
           console.log(`Unit ${unitId} already selected - preventing duplicate`);
-          return prev;
-        }
-
-        // Check if already toured in database
-        const alreadyToured = touredUnits.some(tu => tu.unitId === unitId);
-        if (alreadyToured) {
-          console.log(`Unit ${unitId} already toured - preventing duplicate`);
           return prev;
         }
 
