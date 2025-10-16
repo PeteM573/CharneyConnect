@@ -213,7 +213,7 @@ export default function ClientContextPage() {
     });
     // Use a slight delay to ensure toast renders before navigation
     setTimeout(() => {
-      setLocation("/agent-dashboard");
+      setLocation("/");
     }, 100);
   };
 
@@ -248,7 +248,7 @@ export default function ClientContextPage() {
         title: "Synopsis Sent",
         description: `AI-generated summary sent to ${data.recipientName} (${data.recipientEmail})`,
       });
-      setLocation("/agent-dashboard");
+      setLocation("/");
     },
     onError: (error) => {
       toast({
@@ -296,7 +296,7 @@ export default function ClientContextPage() {
           <CardContent className="pt-6 text-center">
             <p className="text-muted-foreground">No session ID provided</p>
             <Button
-              onClick={() => setLocation("/agent-dashboard")}
+              onClick={() => setLocation("/")}
               className="mt-4"
             >
               Return to Dashboard
@@ -462,7 +462,7 @@ export default function ClientContextPage() {
         <div className="px-6 py-6">
           <Button
             variant="ghost"
-            onClick={() => setLocation("/agent-dashboard")}
+            onClick={() => setLocation("/")}
             className="mb-2"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
