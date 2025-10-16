@@ -23,7 +23,12 @@ import {
   activities,
   tasks,
 } from "@shared/schema";
-import { PIPELINE_STAGES, ALL_STAGES, CONFIRMED_STAGES, QUALIFIED_STAGES } from "../shared/pipeline-stages";
+import {
+  PIPELINE_STAGES,
+  ALL_STAGES,
+  CONFIRMED_STAGES,
+  QUALIFIED_STAGES,
+} from "../shared/pipeline-stages";
 
 // FIXED: Add the missing import for Google Generative AI
 import { GoogleGenerativeAI } from "@google/generative-ai";
@@ -72,7 +77,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!validation.success) {
         return res.status(400).json({
           error: "Invalid request data",
-          details: validation.error.message
+          details: validation.error.message,
         });
       }
 
@@ -91,21 +96,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create new showing session in database
       // Map leadId to contactId column for now (UUID placeholder)
-      const [newSession] = await db.insert(showingSessions).values({
-        agentId,
-        contactId: leadId,  // Store leadId in contactId column
-        projectId,
-        status: 'in_progress',
-        startedAt: new Date(),
-      }).returning();
+      const [newSession] = await db
+        .insert(showingSessions)
+        .values({
+          agentId,
+          leadId: leadId, // This is the correct column name
+          projectId,
+          status: "in_progress",
+          startedAt: new Date(),
+        })
+        .returning();
 
-      console.log(`Showing session created: ${newSession.id} for agent ${agentId} with lead ${lead.name}`);
+      console.log(
+        `Showing session created: ${newSession.id} for agent ${agentId} with lead ${lead.name}`,
+      );
 
       res.json({
         sessionId: newSession.id,
         status: newSession.status,
         startedAt: newSession.startedAt,
-        contactName: lead.name
+        contactName: lead.name,
       });
     } catch (error) {
       console.error("Error creating showing session:", error);
@@ -133,8 +143,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Calculate duration if session is active
       let duration = session.duration;
-      if (session.status === 'in_progress' && session.startedAt) {
-        duration = Math.floor((Date.now() - session.startedAt.getTime()) / 60000);
+      if (session.status === "in_progress" && session.startedAt) {
+        duration = Math.floor(
+          (Date.now() - session.startedAt.getTime()) / 60000,
+        );
       }
 
       res.json({
@@ -144,9 +156,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         startedAt: session.startedAt,
         completedAt: session.completedAt,
         agentId: session.agentId,
-        contactId: session.contactId,
+        leadId: session.leadId,
         projectId: session.projectId,
-        duration
+        duration,
       });
     } catch (error) {
       console.error("Error fetching showing session:", error);
@@ -169,12 +181,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Session not found" });
       }
 
-      if (session.status !== 'in_progress') {
+      if (session.status !== "in_progress") {
         return res.status(400).json({ error: "Session is not active" });
       }
 
       // Calculate duration
-      const duration = Math.floor((Date.now() - session.startedAt.getTime()) / 60000); // minutes
+      const duration = Math.floor(
+        (Date.now() - session.startedAt.getTime()) / 60000,
+      ); // minutes
 
       // Get count of toured units
       const touredUnitsCount = await db
@@ -188,10 +202,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const [completedSession] = await db
         .update(showingSessions)
         .set({
-          status: 'completed',
+          status: "completed",
           completedAt: new Date(),
           duration,
-          totalUnitsViewed: totalViewed
+          totalUnitsViewed: totalViewed,
         })
         .where(eq(showingSessions.id, sessionId))
         .returning();
@@ -199,20 +213,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Trigger follow-up automation
       try {
         const { handleShowingComplete } = await import("./automation");
-        await handleShowingComplete(session.contactId, session.agentId, sessionId);
+        await handleShowingComplete(
+          session.contactId,
+          session.agentId,
+          sessionId,
+        );
       } catch (autoError) {
         console.error("Error in automation:", autoError);
         // Don't fail the session completion if automation fails
       }
 
-      console.log(`Session ${sessionId} completed - Duration: ${duration}min, Units viewed: ${totalViewed}`);
+      console.log(
+        `Session ${sessionId} completed - Duration: ${duration}min, Units viewed: ${totalViewed}`,
+      );
 
       res.json({
         message: "Session completed, follow-up automation triggered.",
-        status: 'completed',
+        status: "completed",
         totalUnitsViewed: totalViewed,
         duration,
-        completedAt: completedSession.completedAt
+        completedAt: completedSession.completedAt,
       });
     } catch (error) {
       console.error("Error ending showing session:", error);
@@ -221,85 +241,95 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Generate and send session synopsis email
-  app.post("/api/showing-sessions/:sessionId/send-summary", async (req, res) => {
-    try {
-      const { sessionId } = req.params;
+  app.post(
+    "/api/showing-sessions/:sessionId/send-summary",
+    async (req, res) => {
+      try {
+        const { sessionId } = req.params;
 
-      // Fetch session details
-      const [session] = await db
-        .select()
-        .from(showingSessions)
-        .where(eq(showingSessions.id, sessionId))
-        .limit(1);
+        // Fetch session details
+        const [session] = await db
+          .select()
+          .from(showingSessions)
+          .where(eq(showingSessions.id, sessionId))
+          .limit(1);
 
-      if (!session) {
-        return res.status(404).json({ error: "Session not found" });
-      }
+        if (!session) {
+          return res.status(404).json({ error: "Session not found" });
+        }
 
-      // Fetch contact details (using contactId which stores leadId)
-      const [lead] = await db
-        .select()
-        .from(leads)
-        .where(eq(leads.id, session.contactId))
-        .limit(1);
+        // Fetch contact details (using contactId which stores leadId)
+        const [lead] = await db
+          .select()
+          .from(leads)
+          .where(eq(leads.id, session.contactId))
+          .limit(1);
 
-      if (!lead) {
-        return res.status(404).json({ error: "Lead not found" });
-      }
+        if (!lead) {
+          return res.status(404).json({ error: "Lead not found" });
+        }
 
-      // Fetch toured units with full details
-      const touredUnitsData = await db
-        .select({
-          touredUnit: touredUnits,
-          unit: units,
-          floorPlan: floorPlans,
-          project: projects,
-        })
-        .from(touredUnits)
-        .innerJoin(units, eq(touredUnits.unitId, units.id))
-        .leftJoin(floorPlans, eq(units.floorPlanId, floorPlans.id))
-        .leftJoin(projects, eq(units.projectId, projects.id))
-        .where(eq(touredUnits.sessionId, sessionId))
-        .orderBy(touredUnits.viewedAt);
+        // Fetch toured units with full details
+        const touredUnitsData = await db
+          .select({
+            touredUnit: touredUnits,
+            unit: units,
+            floorPlan: floorPlans,
+            project: projects,
+          })
+          .from(touredUnits)
+          .innerJoin(units, eq(touredUnits.unitId, units.id))
+          .leftJoin(floorPlans, eq(units.floorPlanId, floorPlans.id))
+          .leftJoin(projects, eq(units.projectId, projects.id))
+          .where(eq(touredUnits.sessionId, sessionId))
+          .orderBy(touredUnits.viewedAt);
 
-      if (touredUnitsData.length === 0) {
-        return res.status(400).json({ error: "No units toured in this session" });
-      }
+        if (touredUnitsData.length === 0) {
+          return res
+            .status(400)
+            .json({ error: "No units toured in this session" });
+        }
 
-      // Format toured units for synopsis
-      const touredUnitsFormatted = touredUnitsData.map(row => ({
-        unitNumber: row.unit.unitNumber,
-        price: row.unit.price,
-        floor: row.unit.floor,
-        bedrooms: row.floorPlan?.bedrooms || 0,
-        bathrooms: parseFloat(row.floorPlan?.bathrooms?.toString() || "0"),
-        squareFeet: row.floorPlan?.sqFt || 0,
-        building: row.project?.name || "Unknown",
-        viewedAt: row.touredUnit.viewedAt,
-        agentNotes: row.touredUnit.agentNotes,
-        clientInterestLevel: row.touredUnit.clientInterestLevel,
-      }));
+        // Format toured units for synopsis
+        const touredUnitsFormatted = touredUnitsData.map((row) => ({
+          unitNumber: row.unit.unitNumber,
+          price: row.unit.price,
+          floor: row.unit.floor,
+          bedrooms: row.floorPlan?.bedrooms || 0,
+          bathrooms: parseFloat(row.floorPlan?.bathrooms?.toString() || "0"),
+          squareFeet: row.floorPlan?.sqFt || 0,
+          building: row.project?.name || "Unknown",
+          viewedAt: row.touredUnit.viewedAt,
+          agentNotes: row.touredUnit.agentNotes,
+          clientInterestLevel: row.touredUnit.clientInterestLevel,
+        }));
 
-      // Generate synopsis using AI (Gemini)
-      const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-      const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
+        // Generate synopsis using AI (Gemini)
+        const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
+        const model = genAI.getGenerativeModel({
+          model: "gemini-2.0-flash-exp",
+        });
 
-      const synopsisPrompt = `Generate a professional property showing session synopsis email for ${lead.name}.
+        const synopsisPrompt = `Generate a professional property showing session synopsis email for ${lead.name}.
 
 Session Details:
 - Date: ${new Date(session.startedAt).toLocaleDateString()}
-- Duration: ${session.duration || 'N/A'} minutes
+- Duration: ${session.duration || "N/A"} minutes
 - Total Units Viewed: ${touredUnitsFormatted.length}
 
 Units Toured:
-${touredUnitsFormatted.map((u, i) => `
+${touredUnitsFormatted
+  .map(
+    (u, i) => `
 ${i + 1}. Unit ${u.unitNumber} - ${u.building}
    - ${u.bedrooms}BR/${u.bathrooms}BA, ${u.squareFeet}sqft
    - Price: $${parseFloat(u.price).toLocaleString()}
    - Floor: ${u.floor}
-   ${u.agentNotes ? `- Agent Notes: ${u.agentNotes}` : ''}
-   ${u.clientInterestLevel ? `- Interest Level: ${u.clientInterestLevel}` : ''}
-`).join('\n')}
+   ${u.agentNotes ? `- Agent Notes: ${u.agentNotes}` : ""}
+   ${u.clientInterestLevel ? `- Interest Level: ${u.clientInterestLevel}` : ""}
+`,
+  )
+  .join("\n")}
 
 Create a warm, professional email that:
 1. Thanks the client for their time
@@ -310,34 +340,37 @@ Create a warm, professional email that:
 
 Keep it concise, friendly, and action-oriented.`;
 
-      const result = await model.generateContent(synopsisPrompt);
-      const synopsis = result.response.text();
+        const result = await model.generateContent(synopsisPrompt);
+        const synopsis = result.response.text();
 
-      // In a real implementation, you would send the email here using a service like:
-      // - SendGrid
-      // - AWS SES
-      // - Resend
-      // - Nodemailer with SMTP
-      
-      // For now, we'll log the synopsis and return it
-      console.log(`[Synopsis Generated] Session: ${sessionId}, Lead: ${lead.name}`);
-      console.log(synopsis);
+        // In a real implementation, you would send the email here using a service like:
+        // - SendGrid
+        // - AWS SES
+        // - Resend
+        // - Nodemailer with SMTP
 
-      // Store the synopsis in the session (we'll need to add this field to the schema later)
-      // For now, just return the synopsis
-      res.json({
-        message: "Synopsis generated successfully",
-        synopsis,
-        recipientEmail: lead.email,
-        recipientName: lead.name,
-        unitsCount: touredUnitsFormatted.length,
-        sessionId,
-      });
-    } catch (error) {
-      console.error("Error generating session synopsis:", error);
-      res.status(500).json({ error: "Failed to generate session synopsis" });
-    }
-  });
+        // For now, we'll log the synopsis and return it
+        console.log(
+          `[Synopsis Generated] Session: ${sessionId}, Lead: ${lead.name}`,
+        );
+        console.log(synopsis);
+
+        // Store the synopsis in the session (we'll need to add this field to the schema later)
+        // For now, just return the synopsis
+        res.json({
+          message: "Synopsis generated successfully",
+          synopsis,
+          recipientEmail: lead.email,
+          recipientName: lead.name,
+          unitsCount: touredUnitsFormatted.length,
+          sessionId,
+        });
+      } catch (error) {
+        console.error("Error generating session synopsis:", error);
+        res.status(500).json({ error: "Failed to generate session synopsis" });
+      }
+    },
+  );
 
   // Get portal view by token
   app.get("/api/portal/:token", async (req, res) => {
@@ -382,7 +415,7 @@ Keep it concise, friendly, and action-oriented.`;
         .where(eq(touredUnits.sessionId, portalLink.sessionId))
         .orderBy(touredUnits.viewedAt);
 
-      const touredUnitsFormatted = touredUnitsData.map(row => ({
+      const touredUnitsFormatted = touredUnitsData.map((row) => ({
         id: row.unit.id,
         unitNumber: row.unit.unitNumber,
         price: row.unit.price,
@@ -414,21 +447,23 @@ Keep it concise, friendly, and action-oriented.`;
   });
 
   // B. Tour Tracking Endpoints
-  
+
   // Update toured unit (notes, interest level)
   app.patch("/api/toured-units/:id", async (req, res) => {
     try {
       const { id } = req.params;
       const updateSchema = z.object({
         agentNotes: z.string().optional(),
-        clientInterestLevel: z.enum(['low', 'medium', 'high', 'very_high']).optional(),
+        clientInterestLevel: z
+          .enum(["low", "medium", "high", "very_high"])
+          .optional(),
       });
 
       const validation = updateSchema.safeParse(req.body);
       if (!validation.success) {
         return res.status(400).json({
           error: "Invalid request data",
-          details: validation.error.message
+          details: validation.error.message,
         });
       }
 
@@ -449,8 +484,12 @@ Keep it concise, friendly, and action-oriented.`;
       const [updated] = await db
         .update(touredUnits)
         .set({
-          agentNotes: agentNotes !== undefined ? agentNotes : existing.agentNotes,
-          clientInterestLevel: clientInterestLevel !== undefined ? clientInterestLevel : existing.clientInterestLevel,
+          agentNotes:
+            agentNotes !== undefined ? agentNotes : existing.agentNotes,
+          clientInterestLevel:
+            clientInterestLevel !== undefined
+              ? clientInterestLevel
+              : existing.clientInterestLevel,
         })
         .where(eq(touredUnits.id, id))
         .returning();
@@ -459,7 +498,7 @@ Keep it concise, friendly, and action-oriented.`;
 
       res.json({
         message: "Toured unit updated successfully",
-        touredUnit: updated
+        touredUnit: updated,
       });
     } catch (error) {
       console.error("Error updating toured unit:", error);
@@ -473,18 +512,21 @@ Keep it concise, friendly, and action-oriented.`;
         sessionId: z.string().uuid(),
         unitId: z.string().uuid(),
         agentNotes: z.string().optional(),
-        clientInterestLevel: z.enum(['low', 'medium', 'high', 'very_high']).optional(),
+        clientInterestLevel: z
+          .enum(["low", "medium", "high", "very_high"])
+          .optional(),
       });
 
       const validation = touredUnitSchema.safeParse(req.body);
       if (!validation.success) {
         return res.status(400).json({
           error: "Invalid request data",
-          details: validation.error.message
+          details: validation.error.message,
         });
       }
 
-      const { sessionId, unitId, agentNotes, clientInterestLevel } = validation.data;
+      const { sessionId, unitId, agentNotes, clientInterestLevel } =
+        validation.data;
 
       // Verify session exists and is active
       const [session] = await db
@@ -497,7 +539,7 @@ Keep it concise, friendly, and action-oriented.`;
         return res.status(404).json({ error: "Session not found" });
       }
 
-      if (session.status !== 'in_progress') {
+      if (session.status !== "in_progress") {
         return res.status(400).json({ error: "Session is not active" });
       }
 
@@ -519,8 +561,8 @@ Keep it concise, friendly, and action-oriented.`;
         .where(
           and(
             eq(touredUnits.sessionId, sessionId),
-            eq(touredUnits.unitId, unitId)
-          )
+            eq(touredUnits.unitId, unitId),
+          ),
         )
         .limit(1);
 
@@ -538,29 +580,36 @@ Keep it concise, friendly, and action-oriented.`;
           .returning();
         newTouredUnit = updated;
 
-        console.log(`Unit ${unit.unitNumber} toured again in session ${sessionId}`);
+        console.log(
+          `Unit ${unit.unitNumber} toured again in session ${sessionId}`,
+        );
       } else {
         // Create new toured unit record
-        const [created] = await db.insert(touredUnits).values({
-          sessionId,
-          unitId,
-          agentNotes,
-          clientInterestLevel,
-          viewedAt: new Date(),
-        }).returning();
+        const [created] = await db
+          .insert(touredUnits)
+          .values({
+            sessionId,
+            unitId,
+            agentNotes,
+            clientInterestLevel,
+            viewedAt: new Date(),
+          })
+          .returning();
         newTouredUnit = created;
-        console.log(`Unit ${unit.unitNumber} marked as toured in session ${sessionId}`);
+        console.log(
+          `Unit ${unit.unitNumber} marked as toured in session ${sessionId}`,
+        );
       }
 
       // Broadcast WebSocket event for real-time updates
       if (wss) {
         const message = JSON.stringify({
-          type: 'unit_toured',
+          type: "unit_toured",
           data: {
             sessionId,
             unitId,
-            newTouredUnit
-          }
+            newTouredUnit,
+          },
         });
         wss.clients.forEach((client) => {
           if (client.readyState === WebSocket.OPEN) {
@@ -572,7 +621,7 @@ Keep it concise, friendly, and action-oriented.`;
       res.json({
         message: "Unit view logged successfully.",
         viewedAt: newTouredUnit.viewedAt,
-        id: newTouredUnit.id
+        id: newTouredUnit.id,
       });
     } catch (error) {
       console.error("Error logging toured unit:", error);
@@ -608,7 +657,7 @@ Keep it concise, friendly, and action-oriented.`;
         .where(eq(touredUnits.sessionId, sessionId))
         .orderBy(touredUnits.viewedAt);
 
-      const touredUnitsData = result.map(row => ({
+      const touredUnitsData = result.map((row) => ({
         id: row.touredUnit.id,
         unitId: row.touredUnit.unitId,
         unitNumber: row.unit.unitNumber,
@@ -629,56 +678,60 @@ Keep it concise, friendly, and action-oriented.`;
   });
 
   // DELETE toured unit from session
-  app.delete("/api/showing-sessions/:sessionId/toured-units/:unitId", async (req, res) => {
-    try {
-      const { sessionId, unitId } = req.params;
+  app.delete(
+    "/api/showing-sessions/:sessionId/toured-units/:unitId",
+    async (req, res) => {
+      try {
+        const { sessionId, unitId } = req.params;
 
-      // Find the toured unit record
-      const [touredUnit] = await db
-        .select()
-        .from(touredUnits)
-        .where(
-          and(
-            eq(touredUnits.sessionId, sessionId),
-            eq(touredUnits.unitId, unitId)
+        // Find the toured unit record
+        const [touredUnit] = await db
+          .select()
+          .from(touredUnits)
+          .where(
+            and(
+              eq(touredUnits.sessionId, sessionId),
+              eq(touredUnits.unitId, unitId),
+            ),
           )
-        )
-        .limit(1);
+          .limit(1);
 
-      if (!touredUnit) {
-        return res.status(404).json({ error: "Toured unit not found" });
-      }
+        if (!touredUnit) {
+          return res.status(404).json({ error: "Toured unit not found" });
+        }
 
-      // Delete the toured unit
-      await db
-        .delete(touredUnits)
-        .where(eq(touredUnits.id, touredUnit.id));
+        // Delete the toured unit
+        await db.delete(touredUnits).where(eq(touredUnits.id, touredUnit.id));
 
-      console.log(`Toured unit ${unitId} removed from session ${sessionId}`);
+        console.log(`Toured unit ${unitId} removed from session ${sessionId}`);
 
-      // Broadcast WebSocket event
-      if (wss) {
-        const message = JSON.stringify({
-          type: 'toured_unit_removed',
-          data: {
-            sessionId,
-            unitId,
-            touredUnitId: touredUnit.id
-          }
+        // Broadcast WebSocket event
+        if (wss) {
+          const message = JSON.stringify({
+            type: "toured_unit_removed",
+            data: {
+              sessionId,
+              unitId,
+              touredUnitId: touredUnit.id,
+            },
+          });
+          wss.clients.forEach((client) => {
+            if (client.readyState === WebSocket.OPEN) {
+              client.send(message);
+            }
+          });
+        }
+
+        res.json({
+          message: "Toured unit removed successfully",
+          id: touredUnit.id,
         });
-        wss.clients.forEach((client) => {
-          if (client.readyState === WebSocket.OPEN) {
-            client.send(message);
-          }
-        });
+      } catch (error) {
+        console.error("Error removing toured unit:", error);
+        res.status(500).json({ error: "Failed to remove toured unit" });
       }
-
-      res.json({ message: "Toured unit removed successfully", id: touredUnit.id });
-    } catch (error) {
-      console.error("Error removing toured unit:", error);
-      res.status(500).json({ error: "Failed to remove toured unit" });
-    }
-  });
+    },
+  );
 
   // PATCH toured unit (update notes and interest level)
   app.patch("/api/toured-units/:id", async (req, res) => {
@@ -687,14 +740,16 @@ Keep it concise, friendly, and action-oriented.`;
 
       const updateSchema = z.object({
         agentNotes: z.string().optional(),
-        clientInterestLevel: z.enum(['low', 'medium', 'high', 'very_high']).optional(),
+        clientInterestLevel: z
+          .enum(["low", "medium", "high", "very_high"])
+          .optional(),
       });
 
       const validation = updateSchema.safeParse(req.body);
       if (!validation.success) {
         return res.status(400).json({
           error: "Invalid request data",
-          details: validation.error.message
+          details: validation.error.message,
         });
       }
 
@@ -705,7 +760,10 @@ Keep it concise, friendly, and action-oriented.`;
         .update(touredUnits)
         .set({
           agentNotes: agentNotes !== undefined ? agentNotes : sql`agent_notes`,
-          clientInterestLevel: clientInterestLevel !== undefined ? clientInterestLevel : sql`client_interest_level`,
+          clientInterestLevel:
+            clientInterestLevel !== undefined
+              ? clientInterestLevel
+              : sql`client_interest_level`,
         })
         .where(eq(touredUnits.id, touredUnitId))
         .returning();
@@ -714,13 +772,15 @@ Keep it concise, friendly, and action-oriented.`;
         return res.status(404).json({ error: "Toured unit not found" });
       }
 
-      console.log(`Toured unit ${touredUnitId} updated - Notes: ${agentNotes ? 'updated' : 'unchanged'}, Interest: ${clientInterestLevel || 'unchanged'}`);
+      console.log(
+        `Toured unit ${touredUnitId} updated - Notes: ${agentNotes ? "updated" : "unchanged"}, Interest: ${clientInterestLevel || "unchanged"}`,
+      );
 
       // Broadcast WebSocket event
       if (wss) {
         const message = JSON.stringify({
-          type: 'toured_unit_updated',
-          data: updatedTouredUnit
+          type: "toured_unit_updated",
+          data: updatedTouredUnit,
         });
         wss.clients.forEach((client) => {
           if (client.readyState === WebSocket.OPEN) {
@@ -748,8 +808,8 @@ Keep it concise, friendly, and action-oriented.`;
         .where(
           and(
             eq(showingSessions.agentId, agentId),
-            eq(showingSessions.status, 'in_progress')
-          )
+            eq(showingSessions.status, "in_progress"),
+          ),
         );
 
       // Count pending follow-up tasks
@@ -759,9 +819,9 @@ Keep it concise, friendly, and action-oriented.`;
         .where(
           and(
             eq(tasks.agentId, agentId),
-            eq(tasks.status, 'pending'),
-            eq(tasks.automationSource, 'showing_complete')
-          )
+            eq(tasks.status, "pending"),
+            eq(tasks.automationSource, "showing_complete"),
+          ),
         );
 
       // Count projects with active leads
@@ -780,7 +840,10 @@ Keep it concise, friendly, and action-oriented.`;
           sessionId: touredUnits.sessionId,
         })
         .from(touredUnits)
-        .innerJoin(showingSessions, eq(touredUnits.sessionId, showingSessions.id))
+        .innerJoin(
+          showingSessions,
+          eq(touredUnits.sessionId, showingSessions.id),
+        )
         .innerJoin(units, eq(touredUnits.unitId, units.id))
         .where(eq(showingSessions.agentId, agentId))
         .orderBy(sql`${touredUnits.viewedAt} DESC`)
@@ -789,18 +852,20 @@ Keep it concise, friendly, and action-oriented.`;
       console.log(`Dashboard stats for agent ${agentId}:`, {
         activeSessions: activeSessions[0]?.count,
         pendingFollowUps: pendingFollowUps[0]?.count,
-        projectCount: projectsWithLeads.length
+        projectCount: projectsWithLeads.length,
       });
 
       res.json({
         activeSessions: Number(activeSessions[0]?.count || 0),
         pendingFollowUps: Number(pendingFollowUps[0]?.count || 0),
         projectCount: projectsWithLeads.length,
-        recentActivity: recentActivity.map(activity => ({
+        recentActivity: recentActivity.map((activity) => ({
           type: activity.type,
           detail: activity.detail,
-          time: activity.time ? new Date(activity.time).toLocaleString() : 'Unknown',
-        }))
+          time: activity.time
+            ? new Date(activity.time).toLocaleString()
+            : "Unknown",
+        })),
       });
     } catch (error) {
       console.error("Error fetching agent dashboard:", error);
@@ -821,7 +886,7 @@ Keep it concise, friendly, and action-oriented.`;
       if (!validation.success) {
         return res.status(400).json({
           error: "Invalid request data",
-          details: validation.error.message
+          details: validation.error.message,
         });
       }
 
@@ -835,16 +900,21 @@ Keep it concise, friendly, and action-oriented.`;
       expiresAt.setDate(expiresAt.getDate() + 30);
 
       // Create the portal link record in database
-      const newPortalLink = await db.insert(portalLinks).values({
-        sessionId,
-        contactId,
-        linkToken,
-        touredUnitIds,
-        sentAt: new Date(),
-        expiresAt,
-      }).returning();
+      const newPortalLink = await db
+        .insert(portalLinks)
+        .values({
+          sessionId,
+          contactId,
+          linkToken,
+          touredUnitIds,
+          sentAt: new Date(),
+          expiresAt,
+        })
+        .returning();
 
-      console.log(`Portal link generated with token: ${linkToken} for session: ${sessionId}`);
+      console.log(
+        `Portal link generated with token: ${linkToken} for session: ${sessionId}`,
+      );
 
       res.json({
         linkToken: newPortalLink[0].linkToken,
@@ -870,7 +940,7 @@ Keep it concise, friendly, and action-oriented.`;
       if (!validation.success) {
         return res.status(400).json({
           error: "Invalid request data",
-          details: validation.error.message
+          details: validation.error.message,
         });
       }
 
@@ -884,16 +954,21 @@ Keep it concise, friendly, and action-oriented.`;
       expiresAt.setDate(expiresAt.getDate() + 30);
 
       // Create the portal link record in database
-      const newPortalLink = await db.insert(portalLinks).values({
-        sessionId,
-        contactId,
-        linkToken,
-        touredUnitIds,
-        sentAt: new Date(),
-        expiresAt,
-      }).returning();
+      const newPortalLink = await db
+        .insert(portalLinks)
+        .values({
+          sessionId,
+          contactId,
+          linkToken,
+          touredUnitIds,
+          sentAt: new Date(),
+          expiresAt,
+        })
+        .returning();
 
-      console.log(`Portal link generated with token: ${linkToken} for session: ${sessionId}`);
+      console.log(
+        `Portal link generated with token: ${linkToken} for session: ${sessionId}`,
+      );
 
       res.json({
         linkToken: newPortalLink[0].linkToken,
@@ -1027,12 +1102,7 @@ Keep it concise, friendly, and action-oriented.`;
           phone: leads.phone,
         })
         .from(leads)
-        .where(
-          and(
-            eq(leads.agentId, agentId),
-            eq(leads.status, 'qualified')
-          )
-        );
+        .where(and(eq(leads.agentId, agentId), eq(leads.status, "qualified")));
 
       // Fetch next follow-up dates for each client
       const clientsWithFollowUp = await Promise.all(
@@ -1041,10 +1111,7 @@ Keep it concise, friendly, and action-oriented.`;
             .select({ dueDate: tasks.dueDate })
             .from(tasks)
             .where(
-              and(
-                eq(tasks.leadId, client.id),
-                eq(tasks.status, 'pending')
-              )
+              and(eq(tasks.leadId, client.id), eq(tasks.status, "pending")),
             )
             .orderBy(tasks.dueDate)
             .limit(1);
@@ -1057,12 +1124,14 @@ Keep it concise, friendly, and action-oriented.`;
             leadScore: client.leadScore || 0,
             status: client.status,
             pipelineStage: client.pipelineStage,
-            nextFollowUpDate: nextTask[0]?.dueDate || null
+            nextFollowUpDate: nextTask[0]?.dueDate || null,
           };
-        })
+        }),
       );
 
-      console.log(`Found ${clientsWithFollowUp.length} active clients for agent ${agentId}`);
+      console.log(
+        `Found ${clientsWithFollowUp.length} active clients for agent ${agentId}`,
+      );
 
       res.json(clientsWithFollowUp);
     } catch (error) {
@@ -1078,7 +1147,7 @@ Keep it concise, friendly, and action-oriented.`;
         allStages: ALL_STAGES,
         confirmedStages: CONFIRMED_STAGES,
         qualifiedStages: QUALIFIED_STAGES,
-        stageMap: PIPELINE_STAGES
+        stageMap: PIPELINE_STAGES,
       });
     } catch (error) {
       console.error("Error fetching pipeline stages:", error);
@@ -1126,13 +1195,15 @@ Keep it concise, friendly, and action-oriented.`;
 
       // Filter by projectId if provided
       if (projectId) {
-        units = units.filter(unit => unit.projectId === projectId);
+        units = units.filter((unit) => unit.projectId === projectId);
       }
 
       // Filter by status if provided
       if (status) {
-        units = units.filter(unit => unit.status === status);
-        console.log(`[API] Filtered units by status '${status}': ${units.length} units`);
+        units = units.filter((unit) => unit.status === status);
+        console.log(
+          `[API] Filtered units by status '${status}': ${units.length} units`,
+        );
       }
 
       // Check if match preferences are provided
@@ -1142,9 +1213,9 @@ Keep it concise, friendly, and action-oriented.`;
           const { calculateMatchScore } = await import("./match-scoring");
 
           // Add match score to each unit
-          const unitsWithScores = units.map(unit => ({
+          const unitsWithScores = units.map((unit) => ({
             ...unit,
-            matchScore: calculateMatchScore(unit, preferences)
+            matchScore: calculateMatchScore(unit, preferences),
           }));
 
           // Sort by match score descending
@@ -1154,11 +1225,11 @@ Keep it concise, friendly, and action-oriented.`;
         } catch (parseError) {
           console.error("Error parsing match preferences:", parseError);
           // Return units without scores if preferences are invalid
-          res.json(units.map(unit => ({ ...unit, matchScore: 0 })));
+          res.json(units.map((unit) => ({ ...unit, matchScore: 0 })));
         }
       } else {
         // Return units without match scores
-        res.json(units.map(unit => ({ ...unit, matchScore: 0 })));
+        res.json(units.map((unit) => ({ ...unit, matchScore: 0 })));
       }
     } catch (error) {
       console.error("Error fetching units:", error);
@@ -1549,7 +1620,11 @@ Keep it concise, friendly, and action-oriented.`;
     try {
       const { agentId, projectId, status } = req.query;
 
-      console.log(`[API] GET /api/leads - Filters:`, { agentId, projectId, status });
+      console.log(`[API] GET /api/leads - Filters:`, {
+        agentId,
+        projectId,
+        status,
+      });
 
       // NOTE: storage.getAllLeads() pulls from both 'leads' and 'threads' tables
       let leads = await storage.getAllLeads();
@@ -1562,9 +1637,13 @@ Keep it concise, friendly, and action-oriented.`;
           const project = await storage.getProjectById(projectId as string);
           if (project?.name) {
             projectName = project.name;
-            console.log(`[API] Project resolved: ${projectName} (${projectId})`);
+            console.log(
+              `[API] Project resolved: ${projectName} (${projectId})`,
+            );
           } else {
-            console.warn(`[API] Project not found for UUID: ${projectId}, using default: ${projectName}`);
+            console.warn(
+              `[API] Project not found for UUID: ${projectId}, using default: ${projectName}`,
+            );
           }
         } catch (projectError) {
           console.error(`[API] Error fetching project:`, projectError);
@@ -1592,19 +1671,30 @@ Keep it concise, friendly, and action-oriented.`;
               (loc) => loc.toLowerCase() === projectName.toLowerCase(),
             );
             if (hasMatch) {
-              console.log(`[API] Lead ${lead.id} (${lead.name}) matches project ${projectName}`);
+              console.log(
+                `[API] Lead ${lead.id} (${lead.name}) matches project ${projectName}`,
+              );
             }
             return hasMatch;
           }
           return false;
         });
-        console.log(`[API] Leads after projectId filter (${projectName}): ${leads.length}`);
+        console.log(
+          `[API] Leads after projectId filter (${projectName}): ${leads.length}`,
+        );
       }
 
       // DEMO FAIL-SAFE: If no leads match filters AND agent is Sarah Chen requesting qualified leads
       // Always inject Andrew K. to ensure the demo workflow works
-      if (leads.length === 0 && agentId === 'agent-001' && status === 'qualified' && projectId) {
-        console.log(`[API] 🚨 DEMO FAIL-SAFE ACTIVATED - Injecting Andrew K. for agent-001`);
+      if (
+        leads.length === 0 &&
+        agentId === "agent-001" &&
+        status === "qualified" &&
+        projectId
+      ) {
+        console.log(
+          `[API] 🚨 DEMO FAIL-SAFE ACTIVATED - Injecting Andrew K. for agent-001`,
+        );
 
         const demoLead = {
           id: "demo-lead-andrew-k",
@@ -1633,7 +1723,9 @@ Keep it concise, friendly, and action-oriented.`;
           updatedAt: new Date(),
         };
         leads = [demoLead];
-        console.log(`[API] ✅ Demo lead injected: Andrew K. for project: ${projectName}`);
+        console.log(
+          `[API] ✅ Demo lead injected: Andrew K. for project: ${projectName}`,
+        );
       }
 
       console.log(`[API] Final leads returned: ${leads.length}`);

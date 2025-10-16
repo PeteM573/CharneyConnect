@@ -287,8 +287,14 @@ type SessionSynopsisResponse = {
 };
 
 // Send session synopsis email
-const sendSessionSynopsis = async (sessionId: string): Promise<SessionSynopsisResponse> => {
-  const response = await apiRequest("POST", `/api/showing-sessions/${sessionId}/send-summary`, undefined);
+const sendSessionSynopsis = async (
+  sessionId: string,
+): Promise<SessionSynopsisResponse> => {
+  const response = await apiRequest(
+    "POST",
+    `/api/showing-sessions/${sessionId}/send-summary`,
+    undefined,
+  );
   return response.json();
 };
 
@@ -502,9 +508,7 @@ const fetchDashboardMetrics = async (
 };
 
 // Fetch active clients (qualified leads) for an agent
-const fetchActiveClients = async (
-  agentId: string,
-): Promise<ActiveClient[]> => {
+const fetchActiveClients = async (agentId: string): Promise<ActiveClient[]> => {
   const response = await apiRequest(
     "GET",
     `/api/agents/${agentId}/active-clients`,
@@ -580,8 +584,7 @@ export const useActiveSessions = (agentId: string | null) => {
 export type ShowingSession = {
   id: string;
   agentId: string;
-  contactId?: string;
-  leadId?: string;
+  leadId: string;
   projectId: string;
   status: string;
   startedAt: string;
@@ -599,14 +602,22 @@ type StartSessionPayload = {
 };
 
 // Start a new showing session via showing-sessions endpoint
-const startNewShowingSession = async (payload: StartSessionPayload): Promise<ShowingSession> => {
+const startNewShowingSession = async (
+  payload: StartSessionPayload,
+): Promise<ShowingSession> => {
   const response = await apiRequest("POST", "/api/showing-sessions", payload);
   return response.json();
 };
 
 // End a showing session via showing-sessions endpoint
-const endShowingSession = async (sessionId: string): Promise<ShowingSession> => {
-  const response = await apiRequest("POST", `/api/showing-sessions/${sessionId}/end`, undefined);
+const endShowingSession = async (
+  sessionId: string,
+): Promise<ShowingSession> => {
+  const response = await apiRequest(
+    "POST",
+    `/api/showing-sessions/${sessionId}/end`,
+    undefined,
+  );
   return response.json();
 };
 
@@ -621,7 +632,7 @@ export const useStartSession = (agentId: string, projectId: string) => {
     onSuccess: () => {
       // Invalidate dashboard metrics to update 'Active Sessions' count
       queryClientInstance.invalidateQueries({
-        queryKey: ["/api/agents", agentId, "dashboard"]
+        queryKey: ["/api/agents", agentId, "dashboard"],
       });
       console.log("Showing session started successfully");
     },
@@ -640,10 +651,10 @@ export const useEndSession = () => {
     onSuccess: () => {
       // Invalidate dashboard queries to reflect new tasks/ended session
       queryClientInstance.invalidateQueries({
-        queryKey: ["/api/agents"]
+        queryKey: ["/api/agents"],
       });
       queryClientInstance.invalidateQueries({
-        queryKey: ["/api/tasks/count"]
+        queryKey: ["/api/tasks/count"],
       });
       console.log("Showing session ended successfully");
     },
@@ -654,11 +665,13 @@ export const useEndSession = () => {
 };
 
 // Fetch session status
-const fetchSessionStatus = async (sessionId: string): Promise<ShowingSession> => {
+const fetchSessionStatus = async (
+  sessionId: string,
+): Promise<ShowingSession> => {
   const response = await apiRequest(
     "GET",
     `/api/showing-sessions/${sessionId}`,
-    undefined
+    undefined,
   );
   return response.json();
 };
@@ -675,7 +688,10 @@ type TouredUnitResponse = {
 };
 
 // Mark a unit as toured
-const markUnitToured = async (sessionId: string, unitId: string): Promise<TouredUnitResponse> => {
+const markUnitToured = async (
+  sessionId: string,
+  unitId: string,
+): Promise<TouredUnitResponse> => {
   const response = await apiRequest("POST", "/api/toured-units", {
     sessionId,
     unitId,
@@ -684,11 +700,13 @@ const markUnitToured = async (sessionId: string, unitId: string): Promise<Toured
 };
 
 // Fetch list of toured units for a session
-const fetchTouredUnits = async (sessionId: string): Promise<TouredUnitResponse[]> => {
+const fetchTouredUnits = async (
+  sessionId: string,
+): Promise<TouredUnitResponse[]> => {
   const response = await apiRequest(
     "GET",
     `/api/showing-sessions/${sessionId}/toured-units`,
-    undefined
+    undefined,
   );
   return response.json();
 };
@@ -722,11 +740,14 @@ export const useMarkUnitToured = (sessionId: string | null) => {
 };
 
 // Remove a toured unit from session
-const removeTouredUnit = async (sessionId: string, unitId: string): Promise<void> => {
+const removeTouredUnit = async (
+  sessionId: string,
+  unitId: string,
+): Promise<void> => {
   const response = await apiRequest(
     "DELETE",
     `/api/showing-sessions/${sessionId}/toured-units/${unitId}`,
-    undefined
+    undefined,
   );
   return response.json();
 };
@@ -760,9 +781,13 @@ export const useRemoveTouredUnit = (sessionId: string | null) => {
 // Update toured unit notes and interest level
 const updateTouredUnit = async (
   touredUnitId: string,
-  data: { agentNotes?: string; clientInterestLevel?: string }
+  data: { agentNotes?: string; clientInterestLevel?: string },
 ): Promise<TouredUnitResponse> => {
-  const response = await apiRequest("PATCH", `/api/toured-units/${touredUnitId}`, data);
+  const response = await apiRequest(
+    "PATCH",
+    `/api/toured-units/${touredUnitId}`,
+    data,
+  );
   return response.json();
 };
 
@@ -771,9 +796,12 @@ export const useUpdateTouredUnit = (sessionId: string | null) => {
   const queryClientInstance = queryClient;
 
   return useMutation({
-    mutationFn: ({ touredUnitId, data }: { 
-      touredUnitId: string; 
-      data: { agentNotes?: string; clientInterestLevel?: string } 
+    mutationFn: ({
+      touredUnitId,
+      data,
+    }: {
+      touredUnitId: string;
+      data: { agentNotes?: string; clientInterestLevel?: string };
     }) => {
       return updateTouredUnit(touredUnitId, data);
     },

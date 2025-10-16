@@ -1,8 +1,8 @@
+// client/src/pages/ClientContextPage.tsx
 
 import { useState, useEffect } from "react";
 import { useLocation, useRoute } from "wouter";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { useSessionStatus, useTouredUnits } from "@/lib/queryClient";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"; // MODIFIED: Added useQueryClient
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -18,26 +18,62 @@ import { NBASuggestions } from "@/components/NBASuggestions";
 import { LeftSidebar } from "@/components/LeftSidebar";
 import { RightPanel } from "@/components/RightPanel";
 import { useToast } from "@/hooks/use-toast";
-import type { Lead, UnitWithDetails } from "@shared/schema";
+import type { Lead, UnitWithDetails, Visit, ViewedUnit } from "@shared/schema";
 
-// Mock NBA suggestions function (replace with real API call when available)
-const fetchNBASuggestions = async (sessionId: string): Promise<string[]> => {
-  // Simulate API delay
-  await new Promise(resolve => setTimeout(resolve, 500));
-  
-  // Mock suggestions based on session data
-  return [
-    "Unit 4A matches client's budget and bedroom preferences - prioritize showing this unit",
-    "Client showed high interest in water views - highlight units 2C and 5B with waterfront access",
-    "Follow up on financing options discussed during last viewing of Unit 3D",
-  ];
+// --- THIS IS THE NEW, LIVE FUNCTION ---
+const fetchNBASuggestions = async (
+  sessionId: string,
+  lead: Lead | null | undefined,
+): Promise<string[]> => {
+  if (!lead) return [];
+
+  // 1. Construct a smart, contextual question for the RAG pipeline.
+  let question = `What are the best available units for a client named ${lead.name}?`;
+  if (lead.targetPriceMax) {
+    question += ` Their budget is up to $${parseInt(lead.targetPriceMax, 10).toLocaleString()}.`;
+  }
+  if (lead.targetLocations && lead.targetLocations.length > 0) {
+    question += ` They are interested in the ${lead.targetLocations.join(", ")} project(s).`;
+  }
+
+  console.log(`[NBA] Asking RAG pipeline: "${question}"`);
+
+  try {
+    // 2. Call your real, working API endpoint.
+    const response = await fetch("/api/rag/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    });
+
+    if (!response.ok) {
+      throw new Error("The AI assistant failed to respond.");
+    }
+
+    const data = await response.json();
+
+    // 3. Return the real answer from Gemini. We'll wrap it in an array.
+    return [data.answer];
+  } catch (error) {
+    console.error("Error fetching from RAG endpoint:", error);
+    // Return a user-friendly error message
+    return [
+      "There was an issue contacting the AI assistant. Please try again later.",
+    ];
+  }
 };
+// --- END OF NEW FUNCTION ---
 
 export default function ClientContextPage() {
   const [, setLocation] = useLocation();
   const [, params] = useRoute("/session/:sessionId");
   const sessionId = params?.sessionId || null;
+  // --- LOG #1: PROVE THE COMPONENT IS RENDERING ---
+  console.log(`[ClientContextPage] Rendering for session ID: ${sessionId}`);
 
+  const queryClient = useQueryClient(); // MODIFIED: Get query client for invalidation
+
+  // --- All useState hooks go here at the top ---
   const [nbaSuggestions, setNbaSuggestions] = useState<string[]>([]);
   const [isLoadingNBA, setIsLoadingNBA] = useState(false);
   const [selectedUnitIds, setSelectedUnitIds] = useState<string[]>([]);
@@ -45,26 +81,112 @@ export default function ClientContextPage() {
   const [showEndSessionDialog, setShowEndSessionDialog] = useState(false);
   const { toast } = useToast();
 
-  // Mutation to save session as active (draft)
-  const saveAsActiveMutation = useMutation({
-    mutationFn: async (sessionId: string) => {
-      const response = await fetch(`/api/showing-sessions/${sessionId}/save-draft`, {
-        method: "PATCH",
-      });
-      if (!response.ok) throw new Error("Failed to save session as active");
-      return response.json();
+  // --- ALL DATA FETCHING HOOKS GO HERE, UNCONDITIONALLY ---
+
+  // 1. Fetch the session status first. This query is always enabled if there's a sessionId.
+  const { data: sessionStatus, isLoading: isSessionLoading } =
+    useQuery<ShowingSession>({
+      queryKey: ["/api/showing-sessions", sessionId],
+      queryFn: async () => {
+        if (!sessionId) return null;
+        const res = await fetch(`/api/showing-sessions/${sessionId}`);
+        if (!res.ok) throw new Error("Failed to fetch session status");
+        return res.json();
+      },
+      enabled: !!sessionId,
+    });
+
+  useEffect(() => {
+    if (sessionStatus) {
+      console.log(
+        "[ClientContextPage] ✅ Session status has loaded:",
+        sessionStatus,
+      );
+    }
+  }, [sessionStatus]);
+
+  // 2. Fetch the lead details. This query is enabled ONLY after the session has loaded and provided a leadId.
+  const leadId = sessionStatus?.leadId;
+  const { data: lead } = useQuery<Lead>({
+    queryKey: ["/api/leads", leadId],
+    queryFn: async () => {
+      if (!leadId) return null;
+      const res = await fetch(`/api/leads/${leadId}`);
+      if (!res.ok) throw new Error("Failed to fetch lead details");
+      return res.json();
+    },
+    enabled: !!leadId,
+  });
+
+  // 3. Fetch the project's available units. This is enabled ONLY after the session has loaded.
+  const projectId = sessionStatus?.projectId;
+  const { data: availableUnits = [] } = useQuery<UnitWithDetails[]>({
+    queryKey: ["/api/units", projectId],
+    queryFn: async () => {
+      if (!projectId) return [];
+      const res = await fetch(`/api/units?projectId=${projectId}`);
+      if (!res.ok) throw new Error("Failed to fetch units");
+      return res.json();
+    },
+    enabled: !!projectId,
+  });
+
+  // 4. Fetch the units that have already been toured in this session.
+  const { data: touredUnits = [] } = useQuery<ViewedUnit[]>({
+    queryKey: ["/api/showing-sessions", sessionId, "toured-units"],
+    queryFn: async () => {
+      if (!sessionId) return [];
+      const res = await fetch(
+        `/api/showing-sessions/${sessionId}/toured-units`,
+      );
+      if (!res.ok) throw new Error("Failed to fetch toured units");
+      return res.json();
+    },
+    enabled: !!sessionId,
+  });
+
+  // MODIFIED: This mutation now logs a unit as toured via the API
+  const logTouredUnitMutation = useMutation({
+    mutationFn: async ({
+      unitId,
+      isToured,
+    }: {
+      unitId: string;
+      isToured: boolean;
+    }) => {
+      if (!sessionId) throw new Error("No active session");
+
+      if (isToured) {
+        // Add the unit
+        const response = await fetch(`/api/toured-units`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId, unitId }),
+        });
+        if (!response.ok) throw new Error("Failed to log unit view");
+        return response.json();
+      } else {
+        // Remove the unit
+        const response = await fetch(
+          `/api/showing-sessions/${sessionId}/toured-units/${unitId}`,
+          {
+            method: "DELETE",
+          },
+        );
+        if (!response.ok) throw new Error("Failed to remove unit view");
+        return response.json();
+      }
     },
     onSuccess: () => {
-      toast({
-        title: "Session Saved",
-        description: "This session has been saved and can be resumed later.",
+      // Automatically refetch the list of toured units after a change
+      queryClient.invalidateQueries({
+        queryKey: ["/api/showing-sessions", sessionId, "toured-units"],
       });
-      setLocation("/agent-dashboard");
     },
-    onError: () => {
+    onError: (error) => {
       toast({
         title: "Error",
-        description: "Failed to save session. Please try again.",
+        description: `Could not update toured units: ${error.message}`,
         variant: "destructive",
       });
     },
@@ -73,16 +195,19 @@ export default function ClientContextPage() {
   // Mutation to complete session and send synopsis
   const completeSessionMutation = useMutation({
     mutationFn: async (sessionId: string) => {
-      const response = await fetch(`/api/showing-sessions/${sessionId}/complete`, {
-        method: "POST",
-      });
+      const response = await fetch(
+        `/api/showing-sessions/${sessionId}/complete`,
+        {
+          method: "POST",
+        },
+      );
       if (!response.ok) throw new Error("Failed to complete session");
       return response.json();
     },
     onSuccess: (data) => {
       toast({
         title: "Session Completed",
-        description: data.portalUrl 
+        description: data.portalUrl
           ? `Synopsis sent to client. Portal: ${data.portalUrl}`
           : "Synopsis sent to client successfully.",
       });
@@ -97,48 +222,36 @@ export default function ClientContextPage() {
     },
   });
 
-  // Fetch session status
-  const { data: sessionStatus, isLoading: isSessionLoading } = useSessionStatus(sessionId);
-  
-  // Fetch toured units
-  const { data: touredUnits = [] } = useTouredUnits(sessionId);
-
-  // Fetch lead/client details
-  const { data: lead } = useQuery<Lead>({
-    queryKey: ["/api/leads", sessionStatus?.contactId || sessionStatus?.leadId],
-    enabled: !!(sessionStatus?.contactId || sessionStatus?.leadId),
-  });
-
-  // Fetch project details
-  const { data: project } = useQuery({
-    queryKey: ["/api/projects", sessionStatus?.projectId],
-    enabled: !!sessionStatus?.projectId,
-  });
-
-  // Load NBA suggestions when session is resumed (active status)
+  // This useEffect is now the engine that powers the live AI.
   useEffect(() => {
-    if (sessionStatus && sessionStatus.status === "in_progress" && sessionId) {
+    // We only fetch suggestions if we have a session AND the lead data has loaded.
+    if (sessionStatus && sessionId && lead) {
       setIsLoadingNBA(true);
-      fetchNBASuggestions(sessionId)
-        .then(suggestions => {
+      fetchNBASuggestions(sessionId, lead)
+        .then((suggestions) => {
           setNbaSuggestions(suggestions);
         })
-        .catch(error => {
+        .catch((error) => {
           console.error("Failed to fetch NBA suggestions:", error);
+          setNbaSuggestions(["Error loading suggestions."]);
         })
         .finally(() => {
           setIsLoadingNBA(false);
         });
     }
-  }, [sessionStatus, sessionId]);
-
+  }, [sessionStatus, sessionId, lead]); // Dependency on 'lead' is now critical
+  // --- LOG #3: SEE WHAT DATA THE RENDER FUNCTION IS GETTING ---
+  console.log("[ClientContextPage] Preparing to render with lead data:", lead);
   if (!sessionId) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Card className="max-w-md">
           <CardContent className="pt-6 text-center">
             <p className="text-muted-foreground">No session ID provided</p>
-            <Button onClick={() => setLocation("/agent-dashboard")} className="mt-4">
+            <Button
+              onClick={() => setLocation("/agent-dashboard")}
+              className="mt-4"
+            >
               Return to Dashboard
             </Button>
           </CardContent>
@@ -147,6 +260,7 @@ export default function ClientContextPage() {
     );
   }
 
+  // A single, clean loading state
   if (isSessionLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -155,29 +269,23 @@ export default function ClientContextPage() {
     );
   }
 
-  // Fetch available units for the project
-  const { data: availableUnits = [] } = useQuery<UnitWithDetails[]>({
-    queryKey: ["/api/units", sessionStatus?.projectId],
-    enabled: !!sessionStatus?.projectId,
-  });
-
   const handleUnitToggle = (unitId: string, isChecked: boolean) => {
-    setSelectedUnitIds(prev => {
+    setSelectedUnitIds((prev) => {
       if (isChecked) {
         return [...prev, unitId];
       } else {
-        return prev.filter(id => id !== unitId);
+        return prev.filter((id) => id !== unitId);
       }
     });
   };
 
-  const handleViewUnits = async () => {
-    if (selectedUnitIds.length === 0) return;
-    
-    // TODO: Create toured_units records via API when endpoint is available
-    // For now, just set viewing state to show the cards
-    setViewingUnits(true);
-  };
+  // const handleViewUnits = async () => {
+  //   if (selectedUnitIds.length === 0) return;
+
+  //   // TODO: Create toured_units records via API when endpoint is available
+  //   // For now, just set viewing state to show the cards
+  //   setViewingUnits(true);
+  // };
 
   const handleEndSession = () => {
     setShowEndSessionDialog(true);
@@ -231,23 +339,25 @@ export default function ClientContextPage() {
         <LeftSidebar
           lead={lead || null}
           availableUnits={availableUnits}
-          touredUnits={touredUnits}
-          selectedUnitIds={selectedUnitIds}
+          touredUnits={touredUnits.map((tu) => tu.unitId)} // Pass only the IDs
           onToggleUnit={handleUnitToggle}
-          onViewUnits={handleViewUnits}
+          onViewUnits={() => setViewingUnits(true)} // Keep this for now to trigger view
         />
         <RightPanel
           sessionId={sessionId}
-          viewingUnits={viewingUnits}
-          touredUnits={touredUnits}
+          viewingUnits={viewingUnits} // You might want to always show this panel now
+          touredUnits={touredUnits} // Pass the full toured unit objects here
           availableUnits={availableUnits}
-          onEndSession={handleEndSession}
+          onEndSession={() => setShowEndSessionDialog(true)}
           onSaveDraft={handleSaveDraft}
         />
       </div>
 
       {/* End Session Dialog */}
-      <Dialog open={showEndSessionDialog} onOpenChange={setShowEndSessionDialog}>
+      <Dialog
+        open={showEndSessionDialog}
+        onOpenChange={setShowEndSessionDialog}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-2xl font-black uppercase tracking-tight">
@@ -275,7 +385,10 @@ export default function ClientContextPage() {
             <div className="space-y-2">
               <Button
                 onClick={handleSaveAsActive}
-                disabled={saveAsActiveMutation.isPending || completeSessionMutation.isPending}
+                disabled={
+                  saveAsActiveMutation.isPending ||
+                  completeSessionMutation.isPending
+                }
                 className="w-full h-auto py-4 flex-col items-start gap-1 bg-blue-600 hover:bg-blue-700"
               >
                 <div className="flex items-center gap-2 font-black uppercase text-base">
@@ -289,7 +402,10 @@ export default function ClientContextPage() {
 
               <Button
                 onClick={handleCompleteSession}
-                disabled={saveAsActiveMutation.isPending || completeSessionMutation.isPending}
+                disabled={
+                  saveAsActiveMutation.isPending ||
+                  completeSessionMutation.isPending
+                }
                 className="w-full h-auto py-4 flex-col items-start gap-1 bg-green-600 hover:bg-green-700"
               >
                 <div className="flex items-center gap-2 font-black uppercase text-base">
@@ -307,7 +423,10 @@ export default function ClientContextPage() {
             <Button
               variant="outline"
               onClick={() => setShowEndSessionDialog(false)}
-              disabled={saveAsActiveMutation.isPending || completeSessionMutation.isPending}
+              disabled={
+                saveAsActiveMutation.isPending ||
+                completeSessionMutation.isPending
+              }
               className="w-full"
             >
               Cancel

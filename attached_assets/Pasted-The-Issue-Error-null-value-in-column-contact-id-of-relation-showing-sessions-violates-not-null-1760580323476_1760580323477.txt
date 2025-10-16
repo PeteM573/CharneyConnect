@@ -1,0 +1,94 @@
+The Issue:
+Error: null value in column "contact_id" of relation "showing_sessions" violates not-null constraint
+Failing row: contact_id is NULL
+The contact_id (lead ID) is not being passed to the backend when creating the session.
+
+The Broken Connection:
+What's Happening:
+Frontend sends: POST /api/showing-sessions
+Backend receives: { agentId, projectId } ← Missing contact_id!
+Database rejects: contact_id cannot be NULL
+What Should Happen:
+Frontend sends: POST /api/showing-sessions
+Backend receives: { agentId, projectId, contactId } ← Must include the lead/contact ID
+Database accepts: All required fields present
+The Fix:
+Check the Frontend Code:
+Where you're creating the session, you need to include the contactId:
+
+// WRONG (current):
+const response = await apiRequest('/api/showing-sessions', {
+  method: 'POST',
+  body: {
+    agentId: 'agent-001',
+    projectId: selectedProject.id
+    // ❌ Missing contactId!
+  }
+});
+// CORRECT (fixed):
+const response = await apiRequest('/api/showing-sessions', {
+  method: 'POST',
+  body: {
+    agentId: 'agent-001',
+    projectId: selectedProject.id,
+    contactId: selectedLead.id  // ✅ Include the lead/contact ID
+  }
+});
+Quick Diagnostic Questions:
+Where are you creating the session? (Which component/file?)
+Do you have a selected lead/contact at that point?
+What data are you passing to the POST request?
+Once I know where the session creation is happening, I can give you the exact code fix. Can you share which file is making the POST /api/showing-sessions call?
+
+31 seconds of work
+Creating the session from the "Start New Showing Session" pop up window. James Thompson is the selected lead. We should be pulling up the Client context information and matched units.
+
+5 minutes ago
+
+Decided on lead selection fix
+Let me find where the "Start New Showing Session" popup is making the API call:
+
+
+Executed rg -l 'POST.*showing-sessions|Start New Showing|James Thompson' client/src
+
+Executed rg -C 5 -n 'apiRequest.*showing-sessions' client/src
+
+Determined session creation initiation
+
+Opened client/src/components/SessionCreationDialog.tsx
+
+Decided on correct ID field
+Found it! The issue is on line 47 of SessionCreationDialog.tsx:
+
+The Problem:
+// Line 45-48 in SessionCreationDialog.tsx
+body: JSON.stringify({
+  agentId,
+  leadId: leadId,        // ❌ WRONG - backend expects "contactId"
+  projectId: defaultProjectId,
+})
+The frontend is sending leadId, but the backend expects contactId. This mismatch causes the contact_id field to be NULL in the database.
+
+The Fix:
+File: client/src/components/SessionCreationDialog.tsx
+
+Change line 47 from:
+
+leadId: leadId,
+To:
+
+contactId: leadId,  // Backend expects contactId, not leadId
+Or even better, for clarity:
+
+contactId: leadId,  // Map lead ID to contact_id expected by backend
+Full Corrected Code Block (lines 42-50):
+const response = await fetch("/api/showing-sessions", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    agentId,
+    contactId: leadId,  // ✅ FIXED - use contactId instead of leadId
+    projectId: defaultProjectId,
+  }),
+});
+That's it! Just change leadId: to contactId: on line 47, and James Thompson's showing session will create successfully with all his client context and matched units loaded.
