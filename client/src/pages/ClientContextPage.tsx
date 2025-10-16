@@ -216,10 +216,10 @@ export default function ClientContextPage() {
       });
       setLocation("/agent-dashboard");
     },
-    onError: () => {
+    onError: (error) => {
       toast({
         title: "Error",
-        description: "Failed to save session. Please try again.",
+        description: `Failed to save session: ${error.message}`,
         variant: "destructive",
       });
     },
@@ -333,20 +333,20 @@ export default function ClientContextPage() {
           console.log(`Unit ${unitId} already selected - preventing duplicate`);
           return prev;
         }
-        
+
         // Check if already toured in database
         const alreadyToured = touredUnits.some(tu => tu.unitId === unitId);
         if (alreadyToured) {
           console.log(`Unit ${unitId} already toured - preventing duplicate`);
           return prev;
         }
-        
+
         return [...prev, unitId];
       });
     } else {
       // Remove from local state
       setSelectedUnitIds(prev => prev.filter(id => id !== unitId));
-      
+
       // If unit is already toured, remove it from the database
       const touredUnit = touredUnits.find(tu => tu.unitId === unitId);
       if (touredUnit) {
@@ -378,17 +378,17 @@ export default function ClientContextPage() {
 
   const handleSwitchUnit = (direction: 'prev' | 'next') => {
     if (!activeModalUnit) return;
-    
+
     const currentIndex = touredUnits.findIndex(tu => tu.unitId === activeModalUnit.id);
     if (currentIndex === -1) return;
-    
+
     const newIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
-    
+
     // Check bounds
     if (newIndex < 0 || newIndex >= touredUnits.length) return;
-    
+
     const nextUnit = availableUnits.find(u => u.id === touredUnits[newIndex]?.unitId);
-    
+
     if (nextUnit) {
       // Close current modal, open new one with slight delay for smooth transition
       setShow3DViewer(false);
@@ -405,7 +405,7 @@ export default function ClientContextPage() {
 
     // Use Set to remove any duplicates that might have snuck in
     const uniqueSelectedIds = Array.from(new Set(selectedUnitIds));
-    
+
     // Create toured_units records for all selected units that aren't already toured
     const untouredUnitIds = uniqueSelectedIds.filter(
       unitId => !touredUnits.some(tu => tu.unitId === unitId)
@@ -424,9 +424,9 @@ export default function ClientContextPage() {
         console.log(`Unit ${unitId} already being processed - skipping duplicate`);
         continue;
       }
-      
+
       processingUnits.add(unitId);
-      
+
       logTouredUnitMutation.mutate(
         { unitId, isToured: true },
         {
