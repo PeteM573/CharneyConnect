@@ -1241,47 +1241,48 @@ Keep it concise, friendly, and action-oriented.`;
 
       console.log(`Fetching active sessions for agent: ${agentId}`);
 
-      // Fetch in-progress showing sessions for this agent
-      const sessions = await db
-        .select({
-          session: showingSessions,
-          lead: leads,
-          project: projects,
-        })
-        .from(showingSessions)
-        .innerJoin(leads, eq(showingSessions.contactId, leads.id))
-        .leftJoin(projects, eq(showingSessions.projectId, projects.id))
-        .where(
-          and(
-            eq(showingSessions.agentId, agentId),
-            eq(showingSessions.status, "in_progress")
-          )
-        )
-        .orderBy(desc(showingSessions.startedAt));
+      // Fetch most recent in-progress session per client using raw SQL for DISTINCT ON
+      const sessions = await db.execute(sql`
+        SELECT DISTINCT ON (ss.contact_id)
+          ss.id as session_id,
+          ss.contact_id,
+          ss.project_id,
+          ss.started_at,
+          ss.status,
+          l.id as lead_id,
+          l.name as lead_name,
+          p.name as project_name
+        FROM showing_sessions ss
+        INNER JOIN leads l ON ss.contact_id = l.id
+        LEFT JOIN projects p ON ss.project_id = p.id
+        WHERE ss.agent_id = ${agentId}
+          AND ss.status = 'in_progress'
+        ORDER BY ss.contact_id, ss.started_at DESC
+      `);
 
       // Get toured unit counts for each session
       const sessionsWithCounts = await Promise.all(
-        sessions.map(async (row) => {
+        sessions.rows.map(async (row: any) => {
           const touredCount = await db
             .select({ count: sql<number>`count(*)` })
             .from(touredUnits)
-            .where(eq(touredUnits.sessionId, row.session.id));
+            .where(eq(touredUnits.sessionId, row.session_id));
 
           return {
-            id: row.session.id,
-            clientId: row.lead.id,
-            clientName: row.lead.name,
-            projectId: row.session.projectId,
-            projectName: row.project?.name || "Unknown Project",
+            id: row.session_id,
+            clientId: row.contact_id,
+            clientName: row.lead_name,
+            projectId: row.project_id,
+            projectName: row.project_name || "Unknown Project",
             unitsViewed: Number(touredCount[0]?.count || 0),
-            lastActivity: row.session.startedAt.toISOString(),
-            status: row.session.status,
+            lastActivity: new Date(row.started_at).toISOString(),
+            status: row.status,
           };
         })
       );
 
       console.log(
-        `Found ${sessionsWithCounts.length} active sessions for agent ${agentId}`,
+        `Found ${sessionsWithCounts.length} unique active sessions (deduplicated by client) for agent ${agentId}`,
       );
 
       res.json(sessionsWithCounts);
