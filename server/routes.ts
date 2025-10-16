@@ -376,6 +376,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Lead not found" });
       }
 
+      // Fetch agent details for signature
+      const [agent] = await db
+        .select()
+        .from(agents)
+        .where(eq(agents.id, session.agentId))
+        .limit(1);
+
       // Fetch toured units with full details
       const touredUnitsData = await db
         .select({
@@ -440,7 +447,16 @@ Create a warm, professional email that:
 Keep it concise, friendly, and action-oriented.`;
 
       const result = await model.generateContent(synopsisPrompt);
-      const synopsis = result.response.text();
+      let synopsis = result.response.text();
+
+      // Add agent signature
+      if (agent) {
+        const formattedPhone = agent.phone 
+          ? agent.phone.replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3")
+          : "";
+        
+        synopsis += `\n\n---\n\nBest regards,\n\n**${agent.name}**\n${agent.role || "Sales Agent"}\n${formattedPhone ? `${formattedPhone}\n` : ""}${agent.email}`;
+      }
 
       res.json({
         synopsis,
