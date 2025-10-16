@@ -1,0 +1,64 @@
+My Approach:
+1. Backend Enhancement:
+
+Create endpoint to fetch matched units based on James Thompson's preferences (budget, bedrooms, location)
+The API should intelligently filter units that fit his criteria
+2. Left Sidebar Restructure:
+
+Top Section: Client info card (name, budget, preferences)
+Bottom Section: "Toured Units" - Initially hidden, appears when units are checked off
+Footer: "View Units" button - Only visible when units are selected
+3. Main Area - Unit Selection Grid:
+
+Display matched units in a grid layout
+Each unit card has a checkbox to select for touring
+Show unit details (price, bedrooms, bathrooms, sqft)
+4. Interaction Flow:
+
+Agent checks units → Units appear in left sidebar "Toured Units" section
+Uncheck unit → Removes from toured units
+At least 1 unit checked → "View Units" button appears
+Click "View Units" → Opens unit cards panel or 3D viewer modal
+5. Data Flow:
+
+Session loads → Fetch client preferences → Match units from backend
+Check unit → Add to touredUnits via API
+Uncheck unit → Remove from touredUnits via API
+All state syncs with backend for real-time updates
+25 seconds of work
+The endpoint to fetch matched units based on James Thompson's preferences (budget, bedrooms, location) should already exist. Matched Unit cards should highlight green (logic already built in).
+
+2 minutes ago
+
+Decided on matched units approach
+Got it! Let me quickly find the existing matched units endpoint and the green highlighting logic:
+
+
+Planned API integration logic (4 seconds)
+Perfect! I found the existing endpoints:
+
+What Already Exists:
+✅ Backend Endpoint: GET /api/leads/:id/matched-units - Matches units based on James Thompson's budget, bedrooms, and location preferences
+✅ Green Highlighting: Logic to highlight matched units
+✅ Match Scoring: GET /api/units?matchPreferences={...} - Calculates match scores for units
+
+The Issue:
+The Client Context Page is probably not using these endpoints - it's likely fetching all units instead of just matched ones.
+
+The Plan to Fix:
+1. Update Data Fetching:
+
+Change Client Context Page to call /api/leads/${leadId}/matched-units instead of /api/units
+This will only show James Thompson units that match his preferences
+2. Ensure Green Highlighting Works:
+
+Matched units should already highlight green (logic exists)
+Verify the styling is applied correctly
+3. Wire Up the Checkboxes:
+
+Check unit → Creates toured unit record
+Uncheck → Removes toured unit record
+Toured units appear in left sidebar
+4. Show/Hide "View Units" Button:
+
+Only visible when at least 1 unit is checked
