@@ -63,7 +63,7 @@ export default function SessionSummaryPage() {
     if (sessionId && !editedSynopsis && !isGeneratingSynopsis && touredUnits.length > 0) {
       setIsGeneratingSynopsis(true);
       // Call backend to generate synopsis WITHOUT sending email
-      apiRequest("POST", `/api/showing-sessions/${sessionId}/send-summary`, { synopsisText: "GENERATE_DRAFT" })
+      apiRequest("POST", `/api/showing-sessions/${sessionId}/generate-synopsis`, {})
         .then((res) => res.json())
         .then((data) => {
           setEditedSynopsis(data.synopsis || "");
