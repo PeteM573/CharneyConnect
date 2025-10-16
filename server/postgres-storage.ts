@@ -744,7 +744,8 @@ export class PostgresStorage implements IStorage {
     const allUnits = await this.getAllUnits();
 
     return allUnits.filter((unit) => {
-      if (unit.status !== "available") return false;
+      // Case-insensitive status check
+      if (unit.status?.toLowerCase() !== "available") return false;
 
       if (lead.targetPriceMin && lead.targetPriceMax) {
         const price = parseFloat(unit.price);
