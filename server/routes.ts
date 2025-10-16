@@ -677,7 +677,7 @@ Keep it concise, friendly, and action-oriented.`;
     }
   });
 
-  // DELETE toured unit from session
+  // DELETE toured unit from session (legacy endpoint - by sessionId and unitId)
   app.delete(
     "/api/showing-sessions/:sessionId/toured-units/:unitId",
     async (req, res) => {
@@ -732,6 +732,54 @@ Keep it concise, friendly, and action-oriented.`;
       }
     },
   );
+
+  // DELETE toured unit by touredUnitId (preferred endpoint)
+  app.delete("/api/toured-units/:touredUnitId", async (req, res) => {
+    try {
+      const { touredUnitId } = req.params;
+
+      // Find the toured unit record
+      const [touredUnit] = await db
+        .select()
+        .from(touredUnits)
+        .where(eq(touredUnits.id, touredUnitId))
+        .limit(1);
+
+      if (!touredUnit) {
+        return res.status(404).json({ error: "Toured unit not found" });
+      }
+
+      // Delete the toured unit
+      await db.delete(touredUnits).where(eq(touredUnits.id, touredUnitId));
+
+      console.log(`Toured unit ${touredUnitId} removed from session ${touredUnit.sessionId}`);
+
+      // Broadcast WebSocket event
+      if (wss) {
+        const message = JSON.stringify({
+          type: "toured_unit_removed",
+          data: {
+            sessionId: touredUnit.sessionId,
+            unitId: touredUnit.unitId,
+            touredUnitId: touredUnit.id,
+          },
+        });
+        wss.clients.forEach((client) => {
+          if (client.readyState === WebSocket.OPEN) {
+            client.send(message);
+          }
+        });
+      }
+
+      res.json({
+        message: "Toured unit removed successfully",
+        id: touredUnit.id,
+      });
+    } catch (error) {
+      console.error("Error removing toured unit:", error);
+      res.status(500).json({ error: "Failed to remove toured unit" });
+    }
+  });
 
   // PATCH toured unit (update notes and interest level)
   app.patch("/api/toured-units/:id", async (req, res) => {

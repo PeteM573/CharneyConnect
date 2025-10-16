@@ -741,12 +741,11 @@ export const useMarkUnitToured = (sessionId: string | null) => {
 
 // Remove a toured unit from session
 const removeTouredUnit = async (
-  sessionId: string,
-  unitId: string,
+  touredUnitId: string,
 ): Promise<void> => {
   const response = await apiRequest(
     "DELETE",
-    `/api/showing-sessions/${sessionId}/toured-units/${unitId}`,
+    `/api/toured-units/${touredUnitId}`,
     undefined,
   );
   return response.json();
@@ -757,9 +756,9 @@ export const useRemoveTouredUnit = (sessionId: string | null) => {
   const queryClientInstance = queryClient;
 
   return useMutation({
-    mutationFn: (unitId: string) => {
+    mutationFn: ({ touredUnitId }: { touredUnitId: string }) => {
       if (!sessionId) throw new Error("No active session");
-      return removeTouredUnit(sessionId, unitId);
+      return removeTouredUnit(touredUnitId);
     },
     onSuccess: () => {
       if (sessionId) {
@@ -767,7 +766,7 @@ export const useRemoveTouredUnit = (sessionId: string | null) => {
           queryKey: ["/api/showing-sessions", sessionId],
         });
         queryClientInstance.invalidateQueries({
-          queryKey: ["touredUnits", sessionId],
+          queryKey: ["/api/showing-sessions", sessionId, "toured-units"],
         });
       }
       console.log("Toured unit removed successfully");

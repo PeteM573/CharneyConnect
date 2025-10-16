@@ -66,21 +66,24 @@ export function TouredUnitCard({ unit, touredUnit, sessionId, onCardClick }: Tou
   }, [updateMutation.isSuccess, updateMutation.isError, toast]);
 
   const handleDelete = () => {
-    removeMutation.mutate(unit.id, {
-      onSuccess: () => {
-        toast({
-          title: "Unit Removed",
-          description: `Unit ${unit.unitNumber} removed from tour list.`,
-        });
-      },
-      onError: () => {
-        toast({
-          title: "Error",
-          description: "Failed to remove unit. Please try again.",
-          variant: "destructive",
-        });
-      },
-    });
+    removeMutation.mutate(
+      { touredUnitId: touredUnit.id },
+      {
+        onSuccess: () => {
+          toast({
+            title: "Unit Removed",
+            description: `Unit ${unit.unitNumber} removed from tour list.`,
+          });
+        },
+        onError: () => {
+          toast({
+            title: "Error",
+            description: "Failed to remove unit. Please try again.",
+            variant: "destructive",
+          });
+        },
+      }
+    );
   };
 
   const getStatusColor = (status: string) => {
