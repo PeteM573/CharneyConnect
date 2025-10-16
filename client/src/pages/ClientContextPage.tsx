@@ -154,6 +154,10 @@ export default function ClientContextPage() {
       const touredUnitIds = touredUnits.map(tu => tu.unitId);
       console.log(`[ClientContextPage] Initializing selectedUnitIds from ${touredUnitIds.length} toured units:`, touredUnitIds);
       setSelectedUnitIds(touredUnitIds);
+      
+      // Automatically show the right panel when resuming a session with existing toured units
+      setViewingUnits(true);
+      console.log(`[ClientContextPage] Auto-displaying ${touredUnitIds.length} toured units from resumed session`);
     }
   }, [touredUnits]);
 
