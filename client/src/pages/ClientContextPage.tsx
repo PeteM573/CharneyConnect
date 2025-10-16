@@ -497,10 +497,7 @@ export default function ClientContextPage() {
           touredUnits={touredUnits}
           availableUnits={availableUnits}
           onEndSession={handleEndSession}
-          onUnitClick={(unitId) => {
-            // TODO: Implement unit detail view
-            console.log("Unit clicked:", unitId);
-          }}
+          onUnitClick={handleUnitCardClick}
         />
       </div>
 
