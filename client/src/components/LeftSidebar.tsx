@@ -34,7 +34,7 @@ export function LeftSidebar({
   return (
     <aside className="w-80 h-full bg-card border-r border-border shadow-lg flex flex-col">
       {/* Client Info Card */}
-      <div className="p-6 border-b border-border">
+      <div className="p-6 border-b border-border bg-muted/30">
         <div className="flex items-center gap-2 mb-4">
           <User className="h-5 w-5 text-primary" />
           <h3 className="text-lg font-black uppercase tracking-tight">
@@ -42,33 +42,36 @@ export function LeftSidebar({
           </h3>
         </div>
         {lead ? (
-          <div className="space-y-2">
+          <div className="space-y-3">
             <div>
-              <p className="text-sm text-muted-foreground">Name</p>
               <p className="font-bold text-lg">
-                {lead.firstName} {lead.lastName}
+                {lead.name}
               </p>
             </div>
             {lead.email && (
               <div>
-                <p className="text-sm text-muted-foreground">Email</p>
-                <p className="font-medium">{lead.email}</p>
+                <p className="text-xs text-muted-foreground uppercase">Email</p>
+                <p className="text-sm font-medium">{lead.email}</p>
               </div>
             )}
             {lead.phone && (
               <div>
-                <p className="text-sm text-muted-foreground">Phone</p>
-                <p className="font-medium">{lead.phone}</p>
+                <p className="text-xs text-muted-foreground uppercase">Phone</p>
+                <p className="text-sm font-medium">{lead.phone}</p>
               </div>
             )}
-            {lead.preferences && (
+            {(lead.targetPriceMin || lead.targetPriceMax) && (
               <div>
-                <p className="text-sm text-muted-foreground">Preferences</p>
-                <p className="text-sm">
-                  {lead.preferences.min_beds && `${lead.preferences.min_beds}+ beds`}
-                  {lead.preferences.min_beds && lead.preferences.min_baths && " • "}
-                  {lead.preferences.min_baths && `${lead.preferences.min_baths}+ baths`}
+                <p className="text-xs text-muted-foreground uppercase">Budget</p>
+                <p className="text-sm font-bold text-primary">
+                  ${parseInt(lead.targetPriceMin || "0").toLocaleString()} - ${parseInt(lead.targetPriceMax || "0").toLocaleString()}
                 </p>
+              </div>
+            )}
+            {lead.targetLocations && lead.targetLocations.length > 0 && (
+              <div>
+                <p className="text-xs text-muted-foreground uppercase">Location</p>
+                <p className="text-sm font-medium">{lead.targetLocations.join(", ")}</p>
               </div>
             )}
           </div>
@@ -123,17 +126,19 @@ export function LeftSidebar({
         </ScrollArea>
       </div>
 
-      {/* View Units Button */}
-      <div className="p-4">
-        <Button
-          onClick={onViewUnits}
-          disabled={selectedUnitIds.length === 0}
-          className="w-full font-black uppercase"
-          size="lg"
-        >
-          View Units ({selectedUnitIds.length})
-        </Button>
-      </div>
+      {/* View Units Button - Only show when units are selected */}
+      {selectedUnitIds.length > 0 && (
+        <div className="p-4 border-t border-border bg-primary/5">
+          <Button
+            onClick={onViewUnits}
+            className="w-full font-black uppercase bg-primary hover:bg-primary/90"
+            size="lg"
+          >
+            <Eye className="h-4 w-4 mr-2" />
+            View Units ({selectedUnitIds.length})
+          </Button>
+        </div>
+      )}
     </aside>
   );
 }

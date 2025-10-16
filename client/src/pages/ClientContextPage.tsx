@@ -118,17 +118,16 @@ export default function ClientContextPage() {
     enabled: !!leadId,
   });
 
-  // 3. Fetch the project's available units. This is enabled ONLY after the session has loaded.
-  const projectId = sessionStatus?.projectId;
+  // 3. Fetch matched units for the lead. This is enabled ONLY after the lead has loaded.
   const { data: availableUnits = [] } = useQuery<UnitWithDetails[]>({
-    queryKey: ["/api/units", projectId],
+    queryKey: ["/api/leads", leadId, "matched-units"],
     queryFn: async () => {
-      if (!projectId) return [];
-      const res = await fetch(`/api/units?projectId=${projectId}`);
-      if (!res.ok) throw new Error("Failed to fetch units");
+      if (!leadId) return [];
+      const res = await fetch(`/api/leads/${leadId}/matched-units`);
+      if (!res.ok) throw new Error("Failed to fetch matched units");
       return res.json();
     },
-    enabled: !!projectId,
+    enabled: !!leadId,
   });
 
   // 4. Fetch the units that have already been toured in this session.

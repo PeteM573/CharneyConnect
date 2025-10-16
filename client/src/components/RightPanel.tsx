@@ -1,7 +1,6 @@
-
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Save, X } from "lucide-react";
+import { Save, X, CheckSquare } from "lucide-react";
 import { UnitCardsGrid } from "@/components/UnitCardsGrid";
 import type { TouredUnit, UnitWithDetails } from "@shared/schema";
 
@@ -42,6 +41,7 @@ export function RightPanel({
               variant="outline"
               onClick={onSaveDraft}
               className="font-bold uppercase"
+              disabled={touredUnits.length === 0}
             >
               <Save className="h-4 w-4 mr-2" />
               Save Draft
@@ -62,23 +62,25 @@ export function RightPanel({
       <div className="flex-1 overflow-auto">
         {children || (
           viewingUnits ? (
-            <UnitCardsGrid touredUnits={touredUnits} availableUnits={availableUnits} />
+            <UnitCardsGrid touredUnits={touredUnits} availableUnits={availableUnits} sessionId={sessionId} />
           ) : (
-            <div className="flex items-center justify-center h-full">
-              <div className="text-center space-y-4 p-8 max-w-md">
-                <div className="w-24 h-24 mx-auto bg-muted rounded-lg flex items-center justify-center">
-                  <div className="text-4xl font-black text-muted-foreground">
-                    📋
+            touredUnits.length > 0 ? (
+              <UnitCardsGrid touredUnits={touredUnits} availableUnits={availableUnits} sessionId={sessionId} />
+            ) : (
+              <div className="flex items-center justify-center h-full">
+                <div className="text-center space-y-4 p-8 max-w-md">
+                  <div className="w-24 h-24 mx-auto bg-muted rounded-lg flex items-center justify-center">
+                    <CheckSquare className="h-12 w-12 text-muted-foreground" />
                   </div>
+                  <h3 className="text-2xl font-black uppercase text-muted-foreground">
+                    No Units Selected
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    Select units from the left sidebar to begin the showing session
+                  </p>
                 </div>
-                <h3 className="text-2xl font-black uppercase text-muted-foreground">
-                  Select Units to Begin
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  Choose units from the left sidebar and click "View Units" to display them here
-                </p>
               </div>
-            </div>
+            )
           )
         )}
       </div>
