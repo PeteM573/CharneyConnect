@@ -81,8 +81,8 @@ export function LeftSidebar({
         )}
       </div>
 
-      {/* Unit Checkbox List */}
-      <div className="flex-1 flex flex-col min-h-0 border-b border-border">
+      {/* Unit Checkbox List - Compact with scroll */}
+      <div className="flex flex-col border-b border-border">
         <div className="p-4 border-b border-border">
           <div className="flex items-center gap-2">
             <CheckSquare className="h-5 w-5 text-primary" />
@@ -91,16 +91,18 @@ export function LeftSidebar({
             </h3>
           </div>
         </div>
-        <UnitCheckboxList
-          units={availableUnits}
-          selectedUnitIds={selectedUnitIds}
-          onUnitToggle={onToggleUnit}
-        />
+        <div className="max-h-[300px] overflow-y-auto">
+          <UnitCheckboxList
+            units={availableUnits}
+            selectedUnitIds={selectedUnitIds}
+            onUnitToggle={onToggleUnit}
+          />
+        </div>
       </div>
 
-      {/* Toured Units Section */}
-      <div className="flex-1 flex flex-col min-h-0 border-b border-border">
-        <div className="p-4 border-b border-border">
+      {/* Toured Units Section - Takes remaining space */}
+      <div className="flex-1 flex flex-col min-h-0 border-b border-border overflow-hidden">
+        <div className="p-4 border-b border-border flex-shrink-0">
           <div className="flex items-center gap-2">
             <Eye className="h-5 w-5 text-primary" />
             <h3 className="text-lg font-black uppercase tracking-tight">
