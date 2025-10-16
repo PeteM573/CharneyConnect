@@ -154,7 +154,7 @@ export default function ClientContextPage() {
       const touredUnitIds = touredUnits.map(tu => tu.unitId);
       console.log(`[ClientContextPage] Initializing selectedUnitIds from ${touredUnitIds.length} toured units:`, touredUnitIds);
       setSelectedUnitIds(touredUnitIds);
-      
+
       // Automatically show the right panel when resuming a session with existing toured units
       setViewingUnits(true);
       console.log(`[ClientContextPage] Auto-displaying ${touredUnitIds.length} toured units from resumed session`);
@@ -262,6 +262,34 @@ export default function ClientContextPage() {
       });
     },
   });
+
+  // Mutation to create a follow-up task
+  const createFollowupTaskMutation = useMutation({
+    mutationFn: async (taskData: { sessionId: string; notes: string; dueDate: string }) => {
+      const response = await fetch("/api/tasks/follow-up", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(taskData),
+      });
+      if (!response.ok) throw new Error("Failed to create follow-up task");
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Follow-up Task Created",
+        description: "A follow-up task has been scheduled.",
+      });
+      setShowEndSessionDialog(false); // Close the dialog after successful creation
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: `Failed to create follow-up task: ${error.message}`,
+        variant: "destructive",
+      });
+    },
+  });
+
 
   // Combined mutation for complete & send
   const completeSessionMutation = useMutation({
@@ -464,6 +492,20 @@ export default function ClientContextPage() {
     }
   };
 
+  // Placeholder for session duration calculation - assuming sessionStatus?.startedAt exists
+  const sessionDuration = sessionStatus?.startedAt ? new Date().getTime() - new Date(sessionStatus.startedAt).getTime() : 0;
+
+  // Helper function to format duration (e.g., "1h 30m")
+  const formatDuration = (ms: number) => {
+    if (ms < 0) return "0m";
+    const hours = Math.floor(ms / (1000 * 60 * 60));
+    const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+    if (hours > 0) {
+      return `${hours}h ${minutes}m`;
+    }
+    return `${minutes}m`;
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
@@ -563,7 +605,8 @@ export default function ClientContextPage() {
                 disabled={
                   endSessionMutation.isPending ||
                   sendSynopsisMutation.isPending ||
-                  completeSessionMutation.isPending
+                  completeSessionMutation.isPending ||
+                  createFollowupTaskMutation.isPending
                 }
                 className="w-full h-auto py-4 flex-col items-start gap-1 bg-blue-600 hover:bg-blue-700"
               >
@@ -581,7 +624,8 @@ export default function ClientContextPage() {
                 disabled={
                   endSessionMutation.isPending ||
                   sendSynopsisMutation.isPending ||
-                  completeSessionMutation.isPending
+                  completeSessionMutation.isPending ||
+                  createFollowupTaskMutation.isPending
                 }
                 className="w-full h-auto py-4 flex-col items-start gap-1 bg-green-600 hover:bg-green-700"
               >
@@ -605,7 +649,8 @@ export default function ClientContextPage() {
               disabled={
                 endSessionMutation.isPending ||
                 sendSynopsisMutation.isPending ||
-                completeSessionMutation.isPending
+                completeSessionMutation.isPending ||
+                createFollowupTaskMutation.isPending
               }
               className="w-full"
             >

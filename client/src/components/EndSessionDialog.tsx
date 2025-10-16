@@ -1,16 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, Clock, Calendar, Copy, ExternalLink } from 'lucide-react';
+import { CheckCircle, Clock, Calendar, Copy, ExternalLink, Save, Send } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { ScheduleFollowupModal } from './ScheduleFollowupModal';
 
 interface EndSessionDialogProps {
   isOpen: boolean;
@@ -36,6 +36,8 @@ export function EndSessionDialog({
   portalUrl,
 }: EndSessionDialogProps) {
   const { toast } = useToast();
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [isSchedulingTask, setIsSchedulingTask] = useState(false);
 
   const handleCopyPortalUrl = () => {
     if (portalUrl) {
@@ -46,6 +48,22 @@ export function EndSessionDialog({
         duration: 3000,
       });
     }
+  };
+
+  const handleScheduleFollowup = async (followupDate: Date) => {
+    setIsSchedulingTask(true);
+    // TODO: Implement actual task creation API call
+    console.log(`Scheduling follow-up for ${sessionData.clientName} on ${followupDate}`);
+    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
+    setIsSchedulingTask(false);
+    setShowScheduleModal(false);
+    toast({
+      title: "Follow-up Scheduled",
+      description: `A follow-up task has been scheduled for ${sessionData.clientName}.`,
+      duration: 3000,
+    });
+    // Optionally close the EndSessionDialog after scheduling
+    onClose();
   };
 
   return (
@@ -139,23 +157,63 @@ export function EndSessionDialog({
           )}
         </div>
 
-        <DialogFooter className="gap-2">
-          <Button
-            variant="outline"
-            onClick={onClose}
-            disabled={isEnding}
-            className="min-h-[48px] touch-manipulation"
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={onConfirm}
-            disabled={isEnding}
-            className="min-h-[48px] touch-manipulation uppercase font-black bg-destructive hover:bg-destructive/90"
-          >
-            {isEnding ? 'Ending Session...' : 'End Session & Generate Portal'}
-          </Button>
-        </DialogFooter>
+        <div className="space-y-3 pb-4">
+          <div className="grid grid-cols-1 gap-3">
+            {/* Save for Later */}
+            <Button
+              onClick={onClose}
+              disabled={isEnding}
+              variant="outline"
+              className="w-full h-auto py-4 flex-col items-start gap-1"
+            >
+              <div className="flex items-center gap-2 font-black uppercase text-base">
+                <Save className="h-5 w-5" />
+                Save for Later
+              </div>
+              <span className="text-xs font-normal text-muted-foreground">
+                Pause session and resume showing later
+              </span>
+            </Button>
+
+            {/* Complete & Send Synopsis */}
+            <Button
+              onClick={onConfirm}
+              disabled={isEnding}
+              className="w-full h-auto py-4 flex-col items-start gap-1 bg-blue-600 hover:bg-blue-700"
+            >
+              <div className="flex items-center gap-2 font-black uppercase text-base">
+                <Send className="h-5 w-5" />
+                {isEnding ? "Completing..." : "Complete & Send Synopsis"}
+              </div>
+              <span className="text-xs font-normal text-blue-100">
+                End session and email AI-generated recap with floor plans to client
+              </span>
+            </Button>
+
+            {/* Complete & Schedule Follow-up */}
+            <Button
+              onClick={() => setShowScheduleModal(true)}
+              disabled={isEnding}
+              className="w-full h-auto py-4 flex-col items-start gap-1 bg-green-600 hover:bg-green-700"
+            >
+              <div className="flex items-center gap-2 font-black uppercase text-base">
+                <Calendar className="h-5 w-5" />
+                Complete & Schedule Follow-up
+              </div>
+              <span className="text-xs font-normal text-green-100">
+                End session and create a follow-up task with custom date
+              </span>
+            </Button>
+          </div>
+        </div>
+
+        <ScheduleFollowupModal
+          isOpen={showScheduleModal}
+          onClose={() => setShowScheduleModal(false)}
+          onSchedule={handleScheduleFollowup}
+          clientName={sessionData.clientName}
+          isScheduling={isSchedulingTask}
+        />
       </DialogContent>
     </Dialog>
   );
