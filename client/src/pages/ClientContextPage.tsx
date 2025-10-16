@@ -205,35 +205,14 @@ export default function ClientContextPage() {
     },
   });
 
-  // Mutation to save session as active (without completing)
-  const saveAsActiveMutation = useMutation({
-    mutationFn: async (sessionId: string) => {
-      const response = await fetch(
-        `/api/showing-sessions/${sessionId}`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: "in_progress" }),
-        },
-      );
-      if (!response.ok) throw new Error("Failed to save session");
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({
-        title: "Session Saved",
-        description: "Session saved successfully. You can resume it later.",
-      });
-      setLocation("/agent-dashboard");
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: `Failed to save session: ${error.message}`,
-        variant: "destructive",
-      });
-    },
-  });
+  // Handler for "Save for Later" - no backend call needed since session is already in_progress
+  const handleSaveForLater = () => {
+    toast({
+      title: "Session Saved",
+      description: "Session saved successfully. You can resume it later.",
+    });
+    setLocation("/agent-dashboard");
+  };
 
   // Mutation to end session (mark as completed)
   const endSessionMutation = useMutation({
@@ -462,10 +441,8 @@ export default function ClientContextPage() {
   };
 
   const handleSaveAsActive = () => {
-    if (sessionId) {
-      saveAsActiveMutation.mutate(sessionId);
-      setShowEndSessionDialog(false);
-    }
+    setShowEndSessionDialog(false);
+    handleSaveForLater();
   };
 
   const handleCompleteSession = () => {
@@ -574,7 +551,6 @@ export default function ClientContextPage() {
               <Button
                 onClick={handleSaveAsActive}
                 disabled={
-                  saveAsActiveMutation.isPending ||
                   endSessionMutation.isPending ||
                   sendSynopsisMutation.isPending ||
                   completeSessionMutation.isPending
@@ -583,7 +559,7 @@ export default function ClientContextPage() {
               >
                 <div className="flex items-center gap-2 font-black uppercase text-base">
                   <Save className="h-5 w-5" />
-                  {saveAsActiveMutation.isPending ? "Saving..." : "Save for Later"}
+                  Save for Later
                 </div>
                 <span className="text-xs font-normal text-blue-100">
                   Keep session active - resume anytime without sending updates
@@ -618,7 +594,6 @@ export default function ClientContextPage() {
               variant="outline"
               onClick={() => setShowEndSessionDialog(false)}
               disabled={
-                saveAsActiveMutation.isPending ||
                 endSessionMutation.isPending ||
                 sendSynopsisMutation.isPending ||
                 completeSessionMutation.isPending
