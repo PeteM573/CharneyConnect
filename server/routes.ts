@@ -803,15 +803,26 @@ Keep it concise, friendly, and action-oriented.`;
 
       const { agentNotes, clientInterestLevel } = validation.data;
 
-      // Update the toured unit
+      // Get existing toured unit
+      const [existing] = await db
+        .select()
+        .from(touredUnits)
+        .where(eq(touredUnits.id, touredUnitId))
+        .limit(1);
+
+      if (!existing) {
+        return res.status(404).json({ error: "Toured unit not found" });
+      }
+
+      // Update the toured unit with proper value handling
       const [updatedTouredUnit] = await db
         .update(touredUnits)
         .set({
-          agentNotes: agentNotes !== undefined ? agentNotes : sql`agent_notes`,
+          agentNotes: agentNotes !== undefined ? agentNotes : existing.agentNotes,
           clientInterestLevel:
             clientInterestLevel !== undefined
               ? clientInterestLevel
-              : sql`client_interest_level`,
+              : existing.clientInterestLevel,
         })
         .where(eq(touredUnits.id, touredUnitId))
         .returning();
