@@ -1,4 +1,4 @@
-import { eq, and, lt, sql, or, ilike } from "drizzle-orm";
+import { eq, and, lt, sql, or, ilike, desc, asc } from "drizzle-orm";
 import { db } from "./db";
 import {
   units,
@@ -43,6 +43,7 @@ import {
   type InsertAiFeedback,
   agents,
   type Agent,
+  type Project,
 } from "@shared/schema";
 import type { IStorage } from "./storage";
 
@@ -635,15 +636,16 @@ export class PostgresStorage implements IStorage {
 
   // Tasks
   async getAllTasks(): Promise<Task[]> {
-    return db.select().from(tasks);
+    return db.select().from(tasks).orderBy(desc(tasks.createdAt));
   }
 
   async getTasksByLeadId(leadId: string): Promise<Task[]> {
-    return db.select().from(tasks).where(eq(tasks.leadId, leadId));
+    return db.select().from(tasks).where(eq(tasks.leadId, leadId)).orderBy(desc(tasks.createdAt));
   }
 
   async getTasksByAgentId(agentId: string): Promise<Task[]> {
-    return db.select().from(tasks).where(eq(tasks.agentId, agentId));
+    // Order tasks by createdAt DESC, then by dueDate ASC (most urgent first)
+    return db.select().from(tasks).where(eq(tasks.agentId, agentId)).orderBy(desc(tasks.createdAt), asc(tasks.dueDate));
   }
 
   async createTask(insertTask: InsertTask): Promise<Task> {
@@ -760,7 +762,7 @@ export class PostgresStorage implements IStorage {
         // Case-insensitive matching for locations
         const normalizedBuilding = unit.building.toLowerCase().trim();
         const normalizedTargets = lead.targetLocations.map(loc => loc.toLowerCase().trim());
-        
+
         if (!normalizedTargets.some(target => normalizedBuilding.includes(target) || target.includes(normalizedBuilding))) {
           return false;
         }
