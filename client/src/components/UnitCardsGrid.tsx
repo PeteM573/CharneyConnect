@@ -1,13 +1,33 @@
+import { useState } from "react";
 import { TouredUnitCard } from "@/components/TouredUnitCard";
+import { ThreeDViewerModal } from "@/components/3DViewerModal";
+import { useDeleteTouredUnit } from "@/lib/queryClient";
 import type { TouredUnit, UnitWithDetails } from "@shared/schema";
 
 interface UnitCardsGridProps {
   touredUnits: TouredUnit[];
   availableUnits: UnitWithDetails[];
   sessionId: string;
+  projectId: string;
 }
 
-export function UnitCardsGrid({ touredUnits, availableUnits, sessionId }: UnitCardsGridProps) {
+export function UnitCardsGrid({ touredUnits, availableUnits, sessionId, projectId }: UnitCardsGridProps) {
+  const [selectedUnitNumber, setSelectedUnitNumber] = useState<string | undefined>();
+  const [isViewerOpen, setIsViewerOpen] = useState(false);
+  const deleteMutation = useDeleteTouredUnit(sessionId);
+
+  const handleCardClick = (unitNumber: string) => {
+    setSelectedUnitNumber(unitNumber);
+    setIsViewerOpen(true);
+  };
+
+  const handleDelete = (touredUnitId: string) => {
+    deleteMutation.mutate(touredUnitId);
+  };
+
+  const selectedUnit = selectedUnitNumber 
+    ? availableUnits.find(u => u.unitNumber === selectedUnitNumber)
+    : undefined;
   // Map toured units to their full unit details
   const unitsWithDetails = touredUnits.map(touredUnit => {
     const unitDetails = availableUnits.find(u => u.id === touredUnit.unitId);
@@ -36,25 +56,43 @@ export function UnitCardsGrid({ touredUnits, availableUnits, sessionId }: UnitCa
   }
 
   return (
-    <div className="p-6">
-      <div className="mb-6">
-        <h2 className="text-2xl font-black uppercase tracking-tight">
-          Selected Units ({unitsWithDetails.length})
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Review and tour these units with your client
-        </p>
+    <>
+      <div className="p-6">
+        <div className="mb-6">
+          <h2 className="text-2xl font-black uppercase tracking-tight">
+            Selected Units ({unitsWithDetails.length})
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Review and tour these units with your client
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {unitsWithDetails.map(({ touredUnit, unitDetails }) => (
+            <TouredUnitCard
+              key={touredUnit.id}
+              unit={unitDetails!}
+              touredUnit={touredUnit}
+              sessionId={sessionId}
+              onCardClick={handleCardClick}
+              onDelete={handleDelete}
+            />
+          ))}
+        </div>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {unitsWithDetails.map(({ touredUnit, unitDetails }) => (
-          <TouredUnitCard
-            key={touredUnit.id}
-            unit={unitDetails!}
-            touredUnit={touredUnit}
-            sessionId={sessionId}
-          />
-        ))}
-      </div>
-    </div>
+
+      <ThreeDViewerModal
+        isOpen={isViewerOpen}
+        onClose={() => {
+          setIsViewerOpen(false);
+          setSelectedUnitNumber(undefined);
+        }}
+        projectId={projectId}
+        unitNumber={selectedUnitNumber}
+        floorPlanImageUrl={selectedUnit?.floorPlan?.imgUrl}
+        onUnitClick={(unitNumber) => {
+          setSelectedUnitNumber(unitNumber);
+        }}
+      />
+    </>
   );
 }
