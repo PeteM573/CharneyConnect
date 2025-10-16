@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, Clock, Calendar, Copy, ExternalLink, Save, Send } from 'lucide-react';
+import { CheckCircle, Clock, Calendar, Copy, ExternalLink, Save, Send, FileEdit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { ScheduleFollowupModal } from './ScheduleFollowupModal';
@@ -46,7 +46,6 @@ export function EndSessionDialog({
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const [showScheduleModal, setShowScheduleModal] = useState(false);
-  const [isSchedulingTask, setIsSchedulingTask] = useState(false);
 
   const handleCopyPortalUrl = () => {
     if (portalUrl) {
@@ -74,8 +73,6 @@ export function EndSessionDialog({
 
   const handleLogAndEditSynopsis = async () => {
     try {
-      setIsEnding(true);
-
       // PATCH session to 'completed'
       await apiRequest(
         'PATCH',
@@ -102,14 +99,10 @@ export function EndSessionDialog({
         description: "Failed to end session",
         variant: "destructive",
       });
-    } finally {
-      setIsEnding(false);
     }
   };
 
   const handleScheduleFollowup = async (taskData: { dueDate: Date; priority: string; notes: string }) => {
-    setIsSchedulingTask(true);
-
     try {
       const response = await fetch('/api/tasks', {
         method: 'POST',
@@ -147,8 +140,6 @@ export function EndSessionDialog({
         description: "Failed to schedule follow-up task",
         variant: "destructive",
       });
-    } finally {
-      setIsSchedulingTask(false);
     }
   };
 
@@ -298,7 +289,7 @@ export function EndSessionDialog({
           onClose={() => setShowScheduleModal(false)}
           onSchedule={handleScheduleFollowup}
           clientName={sessionData.clientName}
-          isScheduling={isSchedulingTask}
+          isScheduling={isEnding}
         />
       </DialogContent>
     </Dialog>
