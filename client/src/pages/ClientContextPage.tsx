@@ -225,33 +225,55 @@ export default function ClientContextPage() {
     },
   });
 
-  // Mutation to complete session and send synopsis
-  const completeSessionMutation = useMutation({
+  // Mutation to end session (mark as completed)
+  const endSessionMutation = useMutation({
     mutationFn: async (sessionId: string) => {
       const response = await fetch(
-        `/api/showing-sessions/${sessionId}/complete`,
+        `/api/showing-sessions/${sessionId}/end`,
         {
           method: "POST",
         },
       );
-      if (!response.ok) throw new Error("Failed to complete session");
+      if (!response.ok) throw new Error("Failed to end session");
+      return response.json();
+    },
+  });
+
+  // Mutation to send synopsis email
+  const sendSynopsisMutation = useMutation({
+    mutationFn: async (sessionId: string) => {
+      const response = await fetch(
+        `/api/showing-sessions/${sessionId}/send-summary`,
+        {
+          method: "POST",
+        },
+      );
+      if (!response.ok) throw new Error("Failed to send synopsis");
       return response.json();
     },
     onSuccess: (data) => {
       toast({
-        title: "Session Completed",
-        description: data.portalUrl
-          ? `Synopsis sent to client. Portal: ${data.portalUrl}`
-          : "Synopsis sent to client successfully.",
+        title: "Synopsis Sent",
+        description: `AI-generated summary sent to ${data.recipientName} (${data.recipientEmail})`,
       });
       setLocation("/agent-dashboard");
     },
-    onError: () => {
+    onError: (error) => {
       toast({
         title: "Error",
-        description: "Failed to complete session. Please try again.",
+        description: `Failed to send synopsis: ${error.message}`,
         variant: "destructive",
       });
+    },
+  });
+
+  // Combined mutation for complete & send
+  const completeSessionMutation = useMutation({
+    mutationFn: async (sessionId: string) => {
+      // First end the session
+      await endSessionMutation.mutateAsync(sessionId);
+      // Then send the synopsis
+      return await sendSynopsisMutation.mutateAsync(sessionId);
     },
   });
 
@@ -434,12 +456,14 @@ export default function ClientContextPage() {
   const handleSaveAsActive = () => {
     if (sessionId) {
       saveAsActiveMutation.mutate(sessionId);
+      setShowEndSessionDialog(false);
     }
   };
 
   const handleCompleteSession = () => {
     if (sessionId) {
       completeSessionMutation.mutate(sessionId);
+      setShowEndSessionDialog(false);
     }
   };
 
@@ -532,7 +556,7 @@ export default function ClientContextPage() {
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium">Client:</span>
                 <span className="font-bold">
-                  {lead ? `${lead.firstName} ${lead.lastName}` : "Unknown"}
+                  {lead?.name || "Unknown"}
                 </span>
               </div>
               <div className="flex items-center justify-between border-t border-border/30 pt-2">
@@ -546,16 +570,18 @@ export default function ClientContextPage() {
                 onClick={handleSaveAsActive}
                 disabled={
                   saveAsActiveMutation.isPending ||
+                  endSessionMutation.isPending ||
+                  sendSynopsisMutation.isPending ||
                   completeSessionMutation.isPending
                 }
                 className="w-full h-auto py-4 flex-col items-start gap-1 bg-blue-600 hover:bg-blue-700"
               >
                 <div className="flex items-center gap-2 font-black uppercase text-base">
                   <Save className="h-5 w-5" />
-                  Save as Active Session
+                  {saveAsActiveMutation.isPending ? "Saving..." : "Save for Later"}
                 </div>
                 <span className="text-xs font-normal text-blue-100">
-                  Resume this session later without sending updates
+                  Keep session active - resume anytime without sending updates
                 </span>
               </Button>
 
@@ -563,16 +589,20 @@ export default function ClientContextPage() {
                 onClick={handleCompleteSession}
                 disabled={
                   saveAsActiveMutation.isPending ||
+                  endSessionMutation.isPending ||
+                  sendSynopsisMutation.isPending ||
                   completeSessionMutation.isPending
                 }
                 className="w-full h-auto py-4 flex-col items-start gap-1 bg-green-600 hover:bg-green-700"
               >
                 <div className="flex items-center gap-2 font-black uppercase text-base">
                   <Send className="h-5 w-5" />
-                  Log Session & Send Synopsis
+                  {completeSessionMutation.isPending
+                    ? "Completing..."
+                    : "Complete & Send Synopsis"}
                 </div>
                 <span className="text-xs font-normal text-green-100">
-                  Complete session and send portal link to client
+                  End session and email AI-generated recap with floor plans to client
                 </span>
               </Button>
             </div>
@@ -584,6 +614,8 @@ export default function ClientContextPage() {
               onClick={() => setShowEndSessionDialog(false)}
               disabled={
                 saveAsActiveMutation.isPending ||
+                endSessionMutation.isPending ||
+                sendSynopsisMutation.isPending ||
                 completeSessionMutation.isPending
               }
               className="w-full"

@@ -240,6 +240,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Combined endpoint: Complete session and send synopsis
+  app.post("/api/showing-sessions/:sessionId/complete", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+
+      // Step 1: End the session
+      const endResponse = await fetch(`http://localhost:5000/api/showing-sessions/${sessionId}/end`, {
+        method: "POST",
+      });
+
+      if (!endResponse.ok) {
+        throw new Error("Failed to end session");
+      }
+
+      // Step 2: Send the synopsis
+      const synopsisResponse = await fetch(`http://localhost:5000/api/showing-sessions/${sessionId}/send-summary`, {
+        method: "POST",
+      });
+
+      if (!synopsisResponse.ok) {
+        throw new Error("Failed to send synopsis");
+      }
+
+      const synopsisData = await synopsisResponse.json();
+
+      res.json({
+        message: "Session completed and synopsis sent successfully",
+        ...synopsisData,
+      });
+    } catch (error) {
+      console.error("Error completing session:", error);
+      res.status(500).json({ error: "Failed to complete session" });
+    }
+  });
+
   // Generate and send session synopsis email
   app.post(
     "/api/showing-sessions/:sessionId/send-summary",
