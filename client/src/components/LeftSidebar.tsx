@@ -136,7 +136,7 @@ export function LeftSidebar({
             size="lg"
           >
             <Eye className="h-4 w-4 mr-2" />
-            View Units ({selectedUnitIds.length})
+            View {selectedUnitIds.length} {selectedUnitIds.length === 1 ? 'Unit' : 'Units'}
           </Button>
         </div>
       )}

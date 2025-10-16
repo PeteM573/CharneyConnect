@@ -309,36 +309,32 @@ export default function ClientContextPage() {
   }
 
   const handleUnitToggle = (unitId: string, isChecked: boolean) => {
-    // Update local checkbox state immediately for UI responsiveness
-    setSelectedUnitIds((prev) => {
-      if (isChecked) {
-        return [...prev, unitId];
-      } else {
-        return prev.filter((id) => id !== unitId);
+    if (isChecked) {
+      // Add to local state immediately for responsive UI
+      setSelectedUnitIds(prev => [...prev, unitId]);
+    } else {
+      // Remove from local state
+      setSelectedUnitIds(prev => prev.filter(id => id !== unitId));
+      
+      // If unit is already toured, remove it from the database
+      const touredUnit = touredUnits.find(tu => tu.unitId === unitId);
+      if (touredUnit) {
+        logTouredUnitMutation.mutate(
+          { unitId, isToured: false },
+          {
+            onError: (error) => {
+              // Rollback on error
+              setSelectedUnitIds(prev => [...prev, unitId]);
+              toast({
+                title: "Error",
+                description: `Failed to remove unit: ${error.message}`,
+                variant: "destructive",
+              });
+            },
+          }
+        );
       }
-    });
-
-    // Persist to backend immediately (no need to wait for "View Units" button)
-    logTouredUnitMutation.mutate(
-      { unitId, isToured: isChecked },
-      {
-        onError: (error) => {
-          // Rollback checkbox state on error
-          setSelectedUnitIds((prev) => {
-            if (isChecked) {
-              return prev.filter((id) => id !== unitId);
-            } else {
-              return [...prev, unitId];
-            }
-          });
-          toast({
-            title: "Error",
-            description: `Failed to ${isChecked ? 'add' : 'remove'} unit: ${error.message}`,
-            variant: "destructive",
-          });
-        },
-      }
-    );
+    }
   };
 
   const handleUnitCardClick = (unitId: string) => {
@@ -346,13 +342,33 @@ export default function ClientContextPage() {
     setShow3DViewer(true);
   };
 
-  // const handleViewUnits = async () => {
-  //   if (selectedUnitIds.length === 0) return;
+  const handleViewUnits = async () => {
+    if (selectedUnitIds.length === 0) return;
 
-  //   // TODO: Create toured_units records via API when endpoint is available
-  //   // For now, just set viewing state to show the cards
-  //   setViewingUnits(true);
-  // };
+    // Create toured_units records for all selected units that aren't already toured
+    const untouredUnitIds = selectedUnitIds.filter(
+      unitId => !touredUnits.some(tu => tu.unitId === unitId)
+    );
+
+    // Batch create toured units
+    for (const unitId of untouredUnitIds) {
+      logTouredUnitMutation.mutate(
+        { unitId, isToured: true },
+        {
+          onError: (error) => {
+            toast({
+              title: "Error",
+              description: `Failed to log unit ${unitId}: ${error.message}`,
+              variant: "destructive",
+            });
+          },
+        }
+      );
+    }
+
+    // Show right panel immediately for better UX
+    setViewingUnits(true);
+  };
 
   const handleEndSession = () => {
     setShowEndSessionDialog(true);
@@ -409,18 +425,7 @@ export default function ClientContextPage() {
           touredUnits={touredUnits.map((tu) => tu.unitId)}
           selectedUnitIds={selectedUnitIds}
           onToggleUnit={handleUnitToggle}
-          onViewUnits={() => {
-            // Only show right panel if units are selected
-            if (selectedUnitIds.length > 0) {
-              setViewingUnits(true);
-            } else {
-              toast({
-                title: "No Units Selected",
-                description: "Please select at least one unit to view",
-                variant: "destructive",
-              });
-            }
-          }}
+          onViewUnits={handleViewUnits}
         />
         <RightPanel
           sessionId={sessionId}
