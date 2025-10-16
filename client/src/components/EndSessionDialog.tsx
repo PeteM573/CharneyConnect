@@ -27,7 +27,8 @@ interface EndSessionDialogProps {
   isEnding: boolean;
   portalUrl?: string;
   sessionId: string;
-  leadId: string; // Add leadId to props
+  leadId: string;
+  agentId: string;
 }
 
 export function EndSessionDialog({
@@ -38,6 +39,8 @@ export function EndSessionDialog({
   isEnding,
   portalUrl,
   sessionId,
+  leadId,
+  agentId,
 }: EndSessionDialogProps) {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
@@ -87,8 +90,8 @@ export function EndSessionDialog({
           taskType: 'follow_up',
           priority: taskData.priority,
           status: 'pending',
-          assignedAgentId: 'agent-001', // TODO: Get from session context
-          leadId: leadId, // Use the correct leadId from props
+          assignedAgentId: agentId, // Use agentId from props
+          leadId: leadId, // Use leadId from props
           dueDate: taskData.dueDate.toISOString(),
         }),
       });
