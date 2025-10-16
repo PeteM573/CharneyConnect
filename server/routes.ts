@@ -69,7 +69,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const sessionSchema = z.object({
         agentId: z.string(),
-        leadId: z.string().uuid(),
+        contactId: z.string().uuid(),
         projectId: z.string().uuid(),
       });
 
@@ -81,13 +81,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const { agentId, leadId, projectId } = validation.data;
+      const { agentId, contactId, projectId } = validation.data;
 
       // Verify lead exists
       const [lead] = await db
         .select()
         .from(leads)
-        .where(eq(leads.id, leadId))
+        .where(eq(leads.id, contactId))
         .limit(1);
 
       if (!lead) {
@@ -95,12 +95,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Create new showing session in database
-      // Map leadId to contactId column for now (UUID placeholder)
       const [newSession] = await db
         .insert(showingSessions)
         .values({
           agentId,
-          leadId: leadId, // This is the correct column name
+          contactId: contactId,
           projectId,
           status: "in_progress",
           startedAt: new Date(),
@@ -116,6 +115,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         status: newSession.status,
         startedAt: newSession.startedAt,
         contactName: lead.name,
+        leadId: newSession.contactId,
       });
     } catch (error) {
       console.error("Error creating showing session:", error);
@@ -156,7 +156,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         startedAt: session.startedAt,
         completedAt: session.completedAt,
         agentId: session.agentId,
-        leadId: session.leadId,
+        leadId: session.contactId,
         projectId: session.projectId,
         duration,
       });

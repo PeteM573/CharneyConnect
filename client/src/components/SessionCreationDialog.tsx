@@ -44,7 +44,7 @@ export function SessionCreationDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           agentId,
-          leadId: leadId,
+          contactId: leadId,
           projectId: defaultProjectId,
         }),
       });
