@@ -347,13 +347,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Generate and send session synopsis email
+  // Send session synopsis email with edited text
   app.post(
     "/api/showing-sessions/:sessionId/send-summary",
     async (req, res) => {
       try {
         const { sessionId } = req.params;
-        const { synopsisText } = req.body || {}; // Optional: agent-edited synopsis
+        const { synopsisText } = req.body;
+
+        if (!synopsisText) {
+          return res.status(400).json({ error: "synopsisText is required" });
+        }
+
+        // Fetch session details
+        const [session] = await db
+          .select()
+          .from(showingSessions)
+          .where(eq(showingSessions.id, sessionId))
+          .limit(1);
+
+        if (!session) {
+          return res.status(404).json({ error: "Session not found" });
+
+
+  // Generate synopsis draft (no email sent)
+  app.post(
+    "/api/showing-sessions/:sessionId/generate-synopsis",
+    async (req, res) => {
+      try {
+        const { sessionId } = req.params;
 
         // Fetch session details
         const [session] = await db
@@ -366,7 +388,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(404).json({ error: "Session not found" });
         }
 
-        // Fetch contact details (using contactId which stores leadId)
+        // Fetch contact details
         const [lead] = await db
           .select()
           .from(leads)
@@ -418,16 +440,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           model: "gemini-2.0-flash-exp",
         });
 
-        // Use provided synopsis or generate with AI
-        let synopsis: string;
-        
-        if (synopsisText) {
-          // Agent has edited the synopsis, use it directly
-          synopsis = synopsisText;
-          console.log(`[Synopsis] Using agent-edited synopsis for session ${sessionId}`);
-        } else {
-          // Generate AI synopsis
-          const synopsisPrompt = `Generate a professional property showing session synopsis email for ${lead.name}.
+        const synopsisPrompt = `Generate a professional property showing session synopsis email for ${lead.name}.
 
 Session Details:
 - Date: ${new Date(session.startedAt).toLocaleDateString()}
@@ -457,9 +470,80 @@ Create a warm, professional email that:
 
 Keep it concise, friendly, and action-oriented.`;
 
-          const result = await model.generateContent(synopsisPrompt);
-          synopsis = result.response.text();
+        const result = await model.generateContent(synopsisPrompt);
+        const synopsis = result.response.text();
+
+        console.log(
+          `[Synopsis Generated - Draft Only] Session: ${sessionId}, Lead: ${lead.name}`,
+        );
+
+        res.json({
+          message: "Synopsis generated successfully (not sent)",
+          synopsis,
+          recipientEmail: lead.email,
+          recipientName: lead.name,
+          unitsCount: touredUnitsFormatted.length,
+          sessionId,
+        });
+      } catch (error) {
+        console.error("Error generating session synopsis:", error);
+        res.status(500).json({ error: "Failed to generate session synopsis" });
+      }
+    },
+  );
+
+
         }
+
+        // Fetch contact details (using contactId which stores leadId)
+        const [lead] = await db
+          .select()
+          .from(leads)
+          .where(eq(leads.id, session.contactId))
+          .limit(1);
+
+        if (!lead) {
+          return res.status(404).json({ error: "Lead not found" });
+        }
+
+        // Fetch toured units with full details
+        const touredUnitsData = await db
+          .select({
+            touredUnit: touredUnits,
+            unit: units,
+            floorPlan: floorPlans,
+            project: projects,
+          })
+          .from(touredUnits)
+          .innerJoin(units, eq(touredUnits.unitId, units.id))
+          .leftJoin(floorPlans, eq(units.floorPlanId, floorPlans.id))
+          .leftJoin(projects, eq(units.projectId, projects.id))
+          .where(eq(touredUnits.sessionId, sessionId))
+          .orderBy(touredUnits.viewedAt);
+
+        if (touredUnitsData.length === 0) {
+          return res
+            .status(400)
+            .json({ error: "No units toured in this session" });
+        }
+
+        // Format toured units for synopsis
+        const touredUnitsFormatted = touredUnitsData.map((row) => ({
+          unitNumber: row.unit.unitNumber,
+          price: row.unit.price,
+          floor: row.unit.floor,
+          bedrooms: row.floorPlan?.bedrooms || 0,
+          bathrooms: parseFloat(row.floorPlan?.bathrooms?.toString() || "0"),
+          squareFeet: row.floorPlan?.sqFt || 0,
+          building: row.project?.name || "Unknown",
+          viewedAt: row.touredUnit.viewedAt,
+          agentNotes: row.touredUnit.agentNotes,
+          clientInterestLevel: row.touredUnit.clientInterestLevel,
+        }));
+
+        // Use the agent-edited synopsis text
+        const synopsis = synopsisText;
+        console.log(`[Synopsis] Sending agent-edited synopsis for session ${sessionId}`);
 
         // In a real implementation, you would send the email here using a service like:
         // - SendGrid

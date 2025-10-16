@@ -58,11 +58,12 @@ export default function SessionSummaryPage() {
     enabled: !!sessionId,
   });
 
-  // Generate AI synopsis draft on mount (don't send synopsisText, let backend generate)
+  // Generate AI synopsis draft on mount (don't send email, just get synopsis)
   useEffect(() => {
     if (sessionId && !editedSynopsis && !isGeneratingSynopsis && touredUnits.length > 0) {
       setIsGeneratingSynopsis(true);
-      apiRequest("POST", `/api/showing-sessions/${sessionId}/send-summary`, {})
+      // Call backend to generate synopsis WITHOUT sending email
+      apiRequest("POST", `/api/showing-sessions/${sessionId}/generate-synopsis`, {})
         .then((res) => res.json())
         .then((data) => {
           setEditedSynopsis(data.synopsis || "");
