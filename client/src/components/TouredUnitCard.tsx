@@ -1,10 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Bed, Bath, Square, Trash2 } from "lucide-react";
-import { useUpdateTouredUnit, useRemoveTouredUnit } from "@/lib/queryClient";
+import { useUpdateTouredUnit } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { debounce } from "@/lib/debounce";
 import type { UnitWithDetails, TouredUnit } from "@shared/schema";
@@ -19,7 +18,6 @@ interface TouredUnitCardProps {
 export function TouredUnitCard({ unit, touredUnit, sessionId, onCardClick }: TouredUnitCardProps) {
   const [notes, setNotes] = useState(touredUnit.agentNotes || "");
   const updateMutation = useUpdateTouredUnit(sessionId);
-  const removeMutation = useRemoveTouredUnit(sessionId);
   const { toast } = useToast();
 
   const formatPrice = (price: string | number): string => {
@@ -65,42 +63,6 @@ export function TouredUnitCard({ unit, touredUnit, sessionId, onCardClick }: Tou
     }
   }, [updateMutation.isSuccess, updateMutation.isError, toast]);
 
-  const handleDelete = () => {
-    removeMutation.mutate(
-      { touredUnitId: touredUnit.id },
-      {
-        onSuccess: () => {
-          toast({
-            title: "Unit Removed",
-            description: `Unit ${unit.unitNumber} removed from tour list.`,
-          });
-        },
-        onError: () => {
-          toast({
-            title: "Error",
-            description: "Failed to remove unit. Please try again.",
-            variant: "destructive",
-          });
-        },
-      }
-    );
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "available":
-        return "bg-status-available text-black";
-      case "on_hold":
-        return "bg-status-on-hold text-black";
-      case "contract":
-        return "bg-status-contract text-white";
-      case "sold":
-        return "bg-status-sold text-white";
-      default:
-        return "bg-muted text-muted-foreground";
-    }
-  };
-
   const handleCardClick = () => {
     if (onCardClick) {
       onCardClick(unit.id);
@@ -122,17 +84,6 @@ export function TouredUnitCard({ unit, touredUnit, sessionId, onCardClick }: Tou
               {formatPrice(unit.price)}
             </p>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleDelete();
-            }}
-            className="text-destructive hover:text-destructive hover:bg-destructive/10"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
         </div>
       </CardHeader>
 
