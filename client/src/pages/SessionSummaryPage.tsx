@@ -58,11 +58,11 @@ export default function SessionSummaryPage() {
     enabled: !!sessionId,
   });
 
-  // Generate AI synopsis draft on mount
+  // Generate AI synopsis draft on mount (don't send synopsisText, let backend generate)
   useEffect(() => {
     if (sessionId && !editedSynopsis && !isGeneratingSynopsis && touredUnits.length > 0) {
       setIsGeneratingSynopsis(true);
-      apiRequest("POST", `/api/showing-sessions/${sessionId}/send-summary`, undefined)
+      apiRequest("POST", `/api/showing-sessions/${sessionId}/send-summary`, {})
         .then((res) => res.json())
         .then((data) => {
           setEditedSynopsis(data.synopsis || "");
@@ -81,7 +81,7 @@ export default function SessionSummaryPage() {
     }
   }, [sessionId, editedSynopsis, isGeneratingSynopsis, touredUnits.length, toast]);
 
-  // Mutation to send final synopsis
+  // Mutation to send final synopsis with edited text
   const sendSynopsisMutation = useMutation({
     mutationFn: async () => {
       if (!sessionId) throw new Error("No session ID");
@@ -89,7 +89,7 @@ export default function SessionSummaryPage() {
       const response = await apiRequest(
         "POST",
         `/api/showing-sessions/${sessionId}/send-summary`,
-        undefined
+        { synopsisText: editedSynopsis }
       );
       
       return response.json();
