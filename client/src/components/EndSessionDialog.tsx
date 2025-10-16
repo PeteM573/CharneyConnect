@@ -1,4 +1,3 @@
-
 import React from 'react';
 import {
   Dialog,
@@ -67,13 +66,13 @@ export function EndSessionDialog({
               <span className="h-1 w-8 bg-primary rounded-full"></span>
               Session Summary
             </h4>
-            
+
             <div className="space-y-3">
               <div className="flex justify-between items-center py-2">
                 <span className="text-sm text-muted-foreground font-medium">Client:</span>
                 <span className="font-bold text-base">{sessionData.clientName}</span>
               </div>
-              
+
               <div className="flex justify-between items-center py-2 border-t border-border/30">
                 <span className="text-sm text-muted-foreground font-medium">Project:</span>
                 <span className="font-bold text-base">{sessionData.projectName}</span>

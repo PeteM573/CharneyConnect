@@ -166,6 +166,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // PATCH endpoint to update session status
+  app.patch("/api/showing-sessions/:sessionId/status", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const statusSchema = z.object({
+        status: z.enum(["completed", "cancelled"]),
+      });
+
+      const validation = statusSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({
+          error: "Invalid request data",
+          details: validation.error.message,
+        });
+      }
+
+      const { status } = validation.data;
+
+      // Get session details
+      const [session] = await db
+        .select()
+        .from(showingSessions)
+        .where(eq(showingSessions.id, sessionId))
+        .limit(1);
+
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+
+      if (session.status !== "in_progress") {
+        return res.status(400).json({ error: "Session is not active" });
+      }
+
+      // Calculate duration
+      const duration = Math.floor(
+        (Date.now() - session.startedAt.getTime()) / 60000,
+      ); // minutes
+
+      // Get count of toured units
+      const touredUnitsCount = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(touredUnits)
+        .where(eq(touredUnits.sessionId, sessionId));
+
+      const totalViewed = Number(touredUnitsCount[0]?.count || 0);
+
+      // Update session status
+      const [updatedSession] = await db
+        .update(showingSessions)
+        .set({
+          status,
+          completedAt: new Date(),
+          duration,
+          totalUnitsViewed: totalViewed,
+        })
+        .where(eq(showingSessions.id, sessionId))
+        .returning();
+
+      console.log(
+        `Session ${sessionId} status updated to ${status} - Duration: ${duration}min, Units viewed: ${totalViewed}`,
+      );
+
+      res.json({
+        message: `Session ${status}`,
+        session: updatedSession,
+      });
+    } catch (error) {
+      console.error("Error updating session status:", error);
+      res.status(500).json({ error: "Failed to update session status" });
+    }
+  });
+
   app.post("/api/showing-sessions/:id/end", async (req, res) => {
     try {
       const sessionId = req.params.id;
