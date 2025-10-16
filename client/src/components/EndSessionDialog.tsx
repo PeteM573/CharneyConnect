@@ -9,10 +9,10 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, Clock, Calendar, Copy, ExternalLink, Save, FileEdit } from 'lucide-react';
+import { CheckCircle, Clock, Calendar, Copy, ExternalLink, Save, Send } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { ScheduleFollowupModal } from './ScheduleFollowupModal';
 import { apiRequest } from '@/lib/queryClient';
+import { ScheduleFollowupModal } from './ScheduleFollowupModal';
 
 interface EndSessionDialogProps {
   isOpen: boolean;
@@ -75,7 +75,7 @@ export function EndSessionDialog({
   const handleLogAndEditSynopsis = async () => {
     try {
       setIsEnding(true);
-      
+
       // PATCH session to 'completed'
       await apiRequest(
         'PATCH',
@@ -90,7 +90,7 @@ export function EndSessionDialog({
       });
 
       onClose();
-      
+
       // Navigate to summary page
       setTimeout(() => {
         setLocation(`/session/${sessionId}/summary`);
@@ -109,7 +109,7 @@ export function EndSessionDialog({
 
   const handleScheduleFollowup = async (taskData: { dueDate: Date; priority: string; notes: string }) => {
     setIsSchedulingTask(true);
-    
+
     try {
       const response = await fetch('/api/tasks', {
         method: 'POST',
@@ -136,7 +136,7 @@ export function EndSessionDialog({
 
       setShowScheduleModal(false);
       onClose();
-      
+
       // Redirect to agent dashboard
       setTimeout(() => {
         setLocation('/');
