@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useLocation, useRoute } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -87,13 +86,13 @@ export default function SessionSummaryPage() {
   const sendSynopsisMutation = useMutation({
     mutationFn: async () => {
       if (!sessionId) throw new Error("No session ID");
-      
+
       const response = await apiRequest(
         "POST",
         `/api/showing-sessions/${sessionId}/send-summary`,
         { synopsisText: editedSynopsis }
       );
-      
+
       return response.json();
     },
     onSuccess: (data) => {
@@ -101,7 +100,7 @@ export default function SessionSummaryPage() {
         title: "Synopsis Sent Successfully",
         description: `Email sent to ${data.recipientName} (${data.recipientEmail})`,
       });
-      
+
       setTimeout(() => {
         if (session?.agentId) {
           setLocation(`/agent/${session.agentId}`);
@@ -195,7 +194,7 @@ export default function SessionSummaryPage() {
                     <p className="font-bold">{lead.name}</p>
                   </div>
                 </div>
-                
+
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
                   <div>
@@ -257,8 +256,8 @@ export default function SessionSummaryPage() {
               ) : touredUnits.length === 0 ? (
                 <div className="text-center py-12 text-muted-foreground">
                   <p>No units toured in this session</p>
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     className="mt-4"
                     onClick={handleBackToSession}
                   >
@@ -334,7 +333,7 @@ export default function SessionSummaryPage() {
                           </Badge>
                         )}
                       </div>
-                      
+
                       {unit.agentNotes && (
                         <div className="mt-2 p-2 bg-muted/50 rounded text-sm">
                           <p className="font-semibold text-xs text-muted-foreground mb-1">Agent Notes:</p>
