@@ -29,6 +29,7 @@ interface TouredUnit {
   bathrooms: number;
   price: string;
   floor: number;
+  floorPlanImageUrl?: string;
 }
 
 export default function SessionSummaryPage() {
@@ -320,6 +321,14 @@ export default function SessionSummaryPage() {
                 touredUnits.map((unit) => (
                   <Card key={unit.id} className="border-2">
                     <CardContent className="p-4">
+                      {unit.floorPlanImageUrl && (
+                        <img 
+                          src={unit.floorPlanImageUrl} 
+                          alt={`Unit ${unit.unitNumber} floor plan`}
+                          className="w-full h-32 object-cover rounded mb-3"
+                        />
+                      )}
+                      
                       <div className="flex justify-between items-start mb-2">
                         <div>
                           <h4 className="font-black text-lg">Unit {unit.unitNumber}</h4>
