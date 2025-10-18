@@ -270,22 +270,7 @@ export function EndSessionDialog({
               </span>
             </Button>
 
-            {/* Log & Edit Synopsis */}
-            <Button
-              onClick={handleLogAndEditSynopsis}
-              disabled={isEnding}
-              className="w-full h-auto py-4 flex-col items-start gap-1 bg-blue-600 hover:bg-blue-700"
-            >
-              <div className="flex items-center gap-2 font-black uppercase text-base">
-                <FileEdit className="h-5 w-5" />
-                {isEnding ? "Completing..." : "Log & Summarize"}
-              </div>
-              <span className="text-xs font-normal text-blue-100">
-                End session and review AI-generated synopsis before sending
-              </span>
-            </Button>
-
-            {/* Complete & Schedule Follow-up */}
+            {/* Pause & Schedule Follow-up */}
             <Button
               onClick={() => setShowScheduleModal(true)}
               disabled={isEnding}
@@ -297,6 +282,21 @@ export function EndSessionDialog({
               </div>
               <span className="text-xs font-normal text-green-100">
                 End session and create a follow-up task with custom date
+              </span>
+            </Button>
+
+            {/* Log & Summarize */}
+            <Button
+              onClick={handleLogAndEditSynopsis}
+              disabled={isEnding}
+              className="w-full h-auto py-4 flex-col items-start gap-1 bg-blue-600 hover:bg-blue-700"
+            >
+              <div className="flex items-center gap-2 font-black uppercase text-base">
+                <FileEdit className="h-5 w-5" />
+                {isEnding ? "Completing..." : "Log & Summarize"}
+              </div>
+              <span className="text-xs font-normal text-blue-100">
+                End session and review AI-generated synopsis before sending
               </span>
             </Button>
           </div>
