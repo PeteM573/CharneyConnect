@@ -258,7 +258,7 @@ export default function AgentDashboard() {
               <h2 className="text-2xl font-black uppercase tracking-tight">
                 Overview
               </h2>
-              
+
               {/* Stats Overview Card */}
               {isMetricsError ? (
                 <Card className="p-8 text-center shadow-lg">
@@ -289,20 +289,35 @@ export default function AgentDashboard() {
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Active Sessions</span>
-                      <span className="text-2xl font-black text-primary tabular-nums" data-testid="stat-active-sessions">
+                      <span className="text-sm text-muted-foreground">
+                        Active Sessions
+                      </span>
+                      <span
+                        className="text-2xl font-black text-primary tabular-nums"
+                        data-testid="stat-active-sessions"
+                      >
                         {isMetricsLoading ? "..." : activeSessions.length}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Pending Follow-ups</span>
-                      <span className="text-2xl font-black text-destructive tabular-nums" data-testid="stat-pending-followups">
+                      <span className="text-sm text-muted-foreground">
+                        Pending Follow-ups
+                      </span>
+                      <span
+                        className="text-2xl font-black text-destructive tabular-nums"
+                        data-testid="stat-pending-followups"
+                      >
                         {isMetricsLoading ? "..." : pendingFollowUps}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Projects Qualified</span>
-                      <span className="text-2xl font-black text-green-600 tabular-nums" data-testid="stat-projects-qualified">
+                      <span className="text-sm text-muted-foreground">
+                        Projects Qualified
+                      </span>
+                      <span
+                        className="text-2xl font-black text-green-600 tabular-nums"
+                        data-testid="stat-projects-qualified"
+                      >
                         {isMetricsLoading ? "..." : projectCount}
                       </span>
                     </div>
@@ -355,6 +370,7 @@ export default function AgentDashboard() {
                           <span className="font-medium">{projectName}</span>
                           <Badge
                             variant="outline"
+                            className="pointer-events-none"
                             data-testid={`badge-${projectName.toLowerCase().replace(/\s+/g, "-")}`}
                           >
                             {stats.available} Available
