@@ -45,7 +45,7 @@ export function RightPanel({
               className="font-bold uppercase"
             >
               <X className="h-4 w-4 mr-2" />
-              End Session
+              PAUSE/END SESSION
             </Button>
           </div>
         </div>
