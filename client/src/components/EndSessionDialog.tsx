@@ -196,7 +196,27 @@ export function EndSessionDialog({
                   <Clock className="h-4 w-4" />
                   Duration:
                 </span>
-                <span className="font-mono font-black text-lg text-primary tabular-nums">{sessionData.elapsedTime}</span>
+                <span className="font-mono font-black text-lg text-primary tabular-nums">
+                  {(() => {
+                    const parts = sessionData.elapsedTime.split(':');
+                    const hours = parseInt(parts[0] || '0');
+                    const minutes = parseInt(parts[1] || '0');
+                    const seconds = parseInt(parts[2] || '0');
+                    
+                    const totalMinutes = hours * 60 + minutes;
+                    const days = Math.floor(totalMinutes / 1440);
+                    const remainingMinutes = totalMinutes % 1440;
+                    const displayHours = Math.floor(remainingMinutes / 60);
+                    const displayMinutes = remainingMinutes % 60;
+                    
+                    const parts_display = [];
+                    if (days > 0) parts_display.push(`${days}d`);
+                    if (displayHours > 0) parts_display.push(`${displayHours}h`);
+                    if (displayMinutes > 0 || parts_display.length === 0) parts_display.push(`${displayMinutes}m`);
+                    
+                    return parts_display.join(' ');
+                  })()}
+                </span>
               </div>
 
               <div className="flex justify-between items-center py-2 border-t border-border/30">
