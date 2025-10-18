@@ -254,7 +254,7 @@ export function EndSessionDialog({
 
         <div className="space-y-3 pb-4">
           <div className="grid grid-cols-1 gap-3">
-            {/* Save for Later */}
+            {/* Pause Session */}
             <Button
               onClick={handleSaveForLater}
               disabled={isEnding}
@@ -263,7 +263,7 @@ export function EndSessionDialog({
             >
               <div className="flex items-center gap-2 font-black uppercase text-base">
                 <Save className="h-5 w-5" />
-                Save for Later
+                Pause Session
               </div>
               <span className="text-xs font-normal text-muted-foreground">
                 Pause session and resume showing later
