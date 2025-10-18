@@ -315,7 +315,7 @@ export default function AgentDashboard() {
                         Pending Tasks
                       </span>
                       <span
-                        className="text-2xl font-black text-destructive tabular-nums"
+                        className="text-2xl font-black text-destructive tabular-nums bg-amber-500/10 px-2 py-1 rounded"
                         data-testid="stat-pending-tasks"
                       >
                         {isMetricsLoading ? "..." : pendingFollowUps}
