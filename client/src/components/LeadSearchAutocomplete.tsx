@@ -37,11 +37,13 @@ export function LeadSearchAutocomplete({
       const name = lead.name?.toLowerCase() || '';
       const email = lead.email?.toLowerCase() || '';
       const phone = lead.phone?.toLowerCase() || '';
+      const company = lead.company?.toLowerCase() || '';
 
       return (
         name.includes(query) ||
         email.includes(query) ||
-        phone.includes(query)
+        phone.includes(query) ||
+        company.includes(query)
       );
     }).slice(0, 10); // Limit to 10 results
   }, [leads, searchQuery]);
@@ -55,7 +57,7 @@ export function LeadSearchAutocomplete({
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search by name, email, or phone (min 2 characters)..."
+          placeholder="Search by name, email, phone, or company (min 2 characters)..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-9"
