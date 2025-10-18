@@ -309,13 +309,13 @@ export function EndSessionDialog({
             <Button
               onClick={handleLogAndEditSynopsis}
               disabled={isEnding}
-              className="w-full h-auto py-4 flex-col items-start gap-1 bg-primary/10 hover:bg-primary/20 text-primary border-2 border-primary/30"
+              className="w-full h-auto py-4 flex-col items-start gap-1 bg-primary/10 hover:bg-primary/20 text-black border-2 border-primary/30"
             >
-              <div className="flex items-center gap-2 font-black uppercase text-base text-primary">
+              <div className="flex items-center gap-2 font-black uppercase text-base text-black">
                 <FileText className="h-5 w-5" />
                 LOG & SUMMARIZE
               </div>
-              <span className="text-xs font-normal text-primary/80">
+              <span className="text-xs font-normal text-black/80">
                 End session and review AI-generated synopsis before sending
               </span>
             </Button>
