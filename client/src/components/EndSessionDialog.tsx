@@ -293,7 +293,7 @@ export function EndSessionDialog({
             >
               <div className="flex items-center gap-2 font-black uppercase text-base">
                 <Calendar className="h-5 w-5" />
-                Complete & Schedule Follow-up
+                Pause & Schedule Follow Up
               </div>
               <span className="text-xs font-normal text-green-100">
                 End session and create a follow-up task with custom date
