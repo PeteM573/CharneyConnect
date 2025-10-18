@@ -4,43 +4,65 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { Building2, Bed, Bath, Maximize, SlidersHorizontal, X, UserPlus } from "lucide-react";
+import {
+  Building2,
+  Bed,
+  Bath,
+  Maximize,
+  SlidersHorizontal,
+  X,
+  UserPlus,
+} from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { useState, useMemo } from "react";
 import FloorplanViewer3D from "@/components/FloorplanViewer3D";
 import { QuickProspectWorkflow } from "@/components/quick-prospect-workflow";
 
-const statusConfig: Record<UnitStatus, { label: string; color: string; bgColor: string }> = {
+const statusConfig: Record<
+  UnitStatus,
+  { label: string; color: string; bgColor: string }
+> = {
   available: {
     label: "Available",
     color: "text-white dark:text-white",
-    bgColor: "bg-status-available border-status-available"
+    bgColor: "bg-status-available border-status-available",
   },
   on_hold: {
     label: "On Hold",
     color: "text-gray-900 dark:text-gray-900",
-    bgColor: "bg-status-on-hold border-status-on-hold"
+    bgColor: "bg-status-on-hold border-status-on-hold",
   },
   contract: {
     label: "Contract",
     color: "text-white dark:text-white",
-    bgColor: "bg-status-contract border-status-contract"
+    bgColor: "bg-status-contract border-status-contract",
   },
   sold: {
     label: "Sold",
     color: "text-white dark:text-white",
-    bgColor: "bg-status-sold border-status-sold"
+    bgColor: "bg-status-sold border-status-sold",
   },
 };
 
-function UnitCard({ unit, onViewIn3D, onAddProspect }: {
+function UnitCard({
+  unit,
+  onViewIn3D,
+  onAddProspect,
+}: {
   unit: UnitWithDetails;
   onViewIn3D?: (projectId: string, unitNumber: string) => void;
   onAddProspect?: (unitId: string, unitNumber: string) => void;
 }) {
-  const config = statusConfig[unit.status as UnitStatus] || statusConfig.available;
+  const config =
+    statusConfig[unit.status as UnitStatus] || statusConfig.available;
 
   return (
     <Card
@@ -54,13 +76,23 @@ function UnitCard({ unit, onViewIn3D, onAddProspect }: {
         >
           Unit {unit.unitNumber}
         </CardTitle>
-        <Badge className={`${config.bgColor} ${config.color} border-2`} data-testid={`badge-status-${unit.id}`}>
+        <Badge
+          className={`${config.bgColor} ${config.color} border-2`}
+          data-testid={`badge-status-${unit.id}`}
+        >
           {config.label}
         </Badge>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="text-2xl font-mono font-bold" data-testid={`text-price-${unit.id}`}>
-          {formatCurrency(typeof unit.price === 'string' ? parseFloat(unit.price) : unit.price)}
+        <div
+          className="text-2xl font-mono font-bold"
+          data-testid={`text-price-${unit.id}`}
+        >
+          {formatCurrency(
+            typeof unit.price === "string"
+              ? parseFloat(unit.price)
+              : unit.price,
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-3 text-sm">
@@ -80,19 +112,28 @@ function UnitCard({ unit, onViewIn3D, onAddProspect }: {
         <div className="grid grid-cols-3 gap-2 pt-2 border-t">
           <div className="flex flex-col items-center gap-1">
             <Bed className="h-4 w-4 text-muted-foreground" />
-            <span className="text-xs font-medium" data-testid={`text-bedrooms-${unit.id}`}>
+            <span
+              className="text-xs font-medium"
+              data-testid={`text-bedrooms-${unit.id}`}
+            >
               {unit.bedrooms} BD
             </span>
           </div>
           <div className="flex flex-col items-center gap-1">
             <Bath className="h-4 w-4 text-muted-foreground" />
-            <span className="text-xs font-medium" data-testid={`text-bathrooms-${unit.id}`}>
+            <span
+              className="text-xs font-medium"
+              data-testid={`text-bathrooms-${unit.id}`}
+            >
               {unit.bathrooms} BA
             </span>
           </div>
           <div className="flex flex-col items-center gap-1">
             <Maximize className="h-4 w-4 text-muted-foreground" />
-            <span className="text-xs font-medium" data-testid={`text-sqft-${unit.id}`}>
+            <span
+              className="text-xs font-medium"
+              data-testid={`text-sqft-${unit.id}`}
+            >
               {unit.squareFeet.toLocaleString()} SF
             </span>
           </div>
@@ -117,7 +158,7 @@ function UnitCard({ unit, onViewIn3D, onAddProspect }: {
             size="sm"
             onClick={(e) => {
               e.stopPropagation();
-              onViewIn3D?.(unit.project?.id || '', unit.unitNumber);
+              onViewIn3D?.(unit.project?.id || "", unit.unitNumber);
             }}
             className="gap-1.5 font-black uppercase text-xs"
             data-testid={`button-view-3d-${unit.id}`}
@@ -158,7 +199,7 @@ function StatCard({
   value,
   trend,
   onClick,
-  isActive
+  isActive,
 }: {
   title: string;
   value: string | number;
@@ -168,8 +209,8 @@ function StatCard({
 }) {
   return (
     <Card
-      data-testid={`card-stat-${title.toLowerCase().replace(/\s+/g, '-')}`}
-      className={`transition-all ${onClick ? 'cursor-pointer hover-elevate active-elevate-2' : ''} ${isActive ? 'ring-2 ring-primary' : ''}`}
+      data-testid={`card-stat-${title.toLowerCase().replace(/\s+/g, "-")}`}
+      className={`transition-all ${onClick ? "cursor-pointer hover-elevate active-elevate-2" : ""} ${isActive ? "ring-2 ring-primary" : ""}`}
       onClick={onClick}
     >
       <CardHeader className="space-y-0 pb-2">
@@ -178,29 +219,35 @@ function StatCard({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold" data-testid={`text-stat-value-${title.toLowerCase().replace(/\s+/g, '-')}`}>
+        <div
+          className="text-2xl font-bold"
+          data-testid={`text-stat-value-${title.toLowerCase().replace(/\s+/g, "-")}`}
+        >
           {value}
         </div>
-        {trend && (
-          <p className="text-xs text-muted-foreground mt-1">
-            {trend}
-          </p>
-        )}
+        {trend && <p className="text-xs text-muted-foreground mt-1">{trend}</p>}
       </CardContent>
     </Card>
   );
 }
 
 export default function Dashboard() {
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [selectedUnitNumber, setSelectedUnitNumber] = useState<string | null>(null);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
+    null,
+  );
+  const [selectedUnitNumber, setSelectedUnitNumber] = useState<string | null>(
+    null,
+  );
   const [show3DViewer, setShow3DViewer] = useState(false);
   const [showQuickProspect, setShowQuickProspect] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [selectedUnitForProspect, setSelectedUnitForProspect] = useState<{
     unitId: string;
     unitNumber: string;
   } | null>(null);
-  const [prospectMatchedUnits, setProspectMatchedUnits] = useState<UnitWithDetails[]>([]);
+  const [prospectMatchedUnits, setProspectMatchedUnits] = useState<
+    UnitWithDetails[]
+  >([]);
   const [currentProspectContext, setCurrentProspectContext] = useState<{
     leadId: string;
     contactId: string;
@@ -208,7 +255,9 @@ export default function Dashboard() {
   } | null>(null);
 
   // Filter states
-  const [activeStatusFilter, setActiveStatusFilter] = useState<string | null>(null); // Changed from statusFilter
+  const [activeStatusFilter, setActiveStatusFilter] = useState<string | null>(
+    null,
+  ); // Changed from statusFilter
   const [selectedBuilding, setSelectedBuilding] = useState<string>("all"); // Added
   const [selectedBedrooms, setSelectedBedrooms] = useState<string>("all"); // Changed from bedroomFilter
   const [selectedBathrooms, setSelectedBathrooms] = useState<string>("all"); // Added
@@ -218,9 +267,9 @@ export default function Dashboard() {
   const { data: units, isLoading } = useQuery<UnitWithDetails[]>({
     queryKey: ["/api/units", selectedProjectId],
     queryFn: async () => {
-      const url = new URL('/api/units', window.location.origin);
+      const url = new URL("/api/units", window.location.origin);
       if (selectedProjectId) {
-        url.searchParams.set('projectId', selectedProjectId);
+        url.searchParams.set("projectId", selectedProjectId);
       }
       const response = await fetch(url.toString());
       if (!response.ok) {
@@ -230,59 +279,99 @@ export default function Dashboard() {
     },
   });
 
-  const { buildings, bedroomOptions, bathroomOptions, minPrice, maxPrice, minSqft, maxSqft } = useMemo(() => {
-    if (!units) return {
-      buildings: [],
-      bedroomOptions: [],
-      bathroomOptions: [],
-      minPrice: 0,
-      maxPrice: 2000000,
-      minSqft: 0,
-      maxSqft: 3000
-    };
+  const {
+    buildings,
+    bedroomOptions,
+    bathroomOptions,
+    minPrice,
+    maxPrice,
+    minSqft,
+    maxSqft,
+  } = useMemo(() => {
+    if (!units)
+      return {
+        buildings: [],
+        bedroomOptions: [],
+        bathroomOptions: [],
+        minPrice: 0,
+        maxPrice: 2000000,
+        minSqft: 0,
+        maxSqft: 3000,
+      };
 
-    const buildingSet = new Set(units.map(u => u.building));
-    const bedroomSet = new Set(units.map(u => u.bedrooms));
-    const bathroomSet = new Set(units.map(u => u.bathrooms));
+    const buildingSet = new Set(units.map((u) => u.building));
+    const bedroomSet = new Set(units.map((u) => u.bedrooms));
+    const bathroomSet = new Set(units.map((u) => u.bathrooms));
 
     return {
       buildings: Array.from(buildingSet).sort(),
       bedroomOptions: Array.from(bedroomSet).sort((a, b) => a - b),
       bathroomOptions: Array.from(bathroomSet).sort((a, b) => a - b),
-      minPrice: Math.min(...units.map(u => typeof u.price === 'string' ? parseFloat(u.price) : u.price)),
-      maxPrice: Math.max(...units.map(u => typeof u.price === 'string' ? parseFloat(u.price) : u.price)),
-      minSqft: Math.min(...units.map(u => u.squareFeet)),
-      maxSqft: Math.max(...units.map(u => u.squareFeet))
+      minPrice: Math.min(
+        ...units.map((u) =>
+          typeof u.price === "string" ? parseFloat(u.price) : u.price,
+        ),
+      ),
+      maxPrice: Math.max(
+        ...units.map((u) =>
+          typeof u.price === "string" ? parseFloat(u.price) : u.price,
+        ),
+      ),
+      minSqft: Math.min(...units.map((u) => u.squareFeet)),
+      maxSqft: Math.max(...units.map((u) => u.squareFeet)),
     };
   }, [units]);
 
   const filteredUnits = useMemo(() => {
     if (!units) return [];
 
-    return units.filter(unit => {
+    return units.filter((unit) => {
       // Status filter (quick filter from stat cards)
-      if (activeStatusFilter && unit.status !== activeStatusFilter) return false;
+      if (activeStatusFilter && unit.status !== activeStatusFilter)
+        return false;
 
       // Advanced filters
-      if (selectedBuilding !== "all" && unit.building !== selectedBuilding) return false;
-      if (selectedBedrooms !== "all" && unit.bedrooms !== parseInt(selectedBedrooms)) return false;
-      if (selectedBathrooms !== "all" && unit.bathrooms !== parseInt(selectedBathrooms)) return false;
-      const price = typeof unit.price === 'string' ? parseFloat(unit.price) : unit.price;
+      if (selectedBuilding !== "all" && unit.building !== selectedBuilding)
+        return false;
+      if (
+        selectedBedrooms !== "all" &&
+        unit.bedrooms !== parseInt(selectedBedrooms)
+      )
+        return false;
+      if (
+        selectedBathrooms !== "all" &&
+        unit.bathrooms !== parseInt(selectedBathrooms)
+      )
+        return false;
+      const price =
+        typeof unit.price === "string" ? parseFloat(unit.price) : unit.price;
       if (price < priceRange[0] || price > priceRange[1]) return false;
-      if (unit.squareFeet < sqftRange[0] || unit.squareFeet > sqftRange[1]) return false;
+      if (unit.squareFeet < sqftRange[0] || unit.squareFeet > sqftRange[1])
+        return false;
       return true;
     });
-  }, [units, activeStatusFilter, selectedBuilding, selectedBedrooms, selectedBathrooms, priceRange, sqftRange]);
+  }, [
+    units,
+    activeStatusFilter,
+    selectedBuilding,
+    selectedBedrooms,
+    selectedBathrooms,
+    priceRange,
+    sqftRange,
+  ]);
 
-  const stats = units ? {
-    total: units.length,
-    available: units.filter(u => u.status === "available").length,
-    onHold: units.filter(u => u.status === "on_hold").length,
-    contract: units.filter(u => u.status === "contract").length,
-    sold: units.filter(u => u.status === "sold").length,
-  } : null;
+  const stats = units
+    ? {
+        total: units.length,
+        available: units.filter((u) => u.status === "available").length,
+        onHold: units.filter((u) => u.status === "on_hold").length,
+        contract: units.filter((u) => u.status === "contract").length,
+        sold: units.filter((u) => u.status === "sold").length,
+      }
+    : null;
 
-  const hasActiveFilters = activeStatusFilter !== null ||
+  const hasActiveFilters =
+    activeStatusFilter !== null ||
     selectedBuilding !== "all" ||
     selectedBedrooms !== "all" ||
     selectedBathrooms !== "all" ||
@@ -305,11 +394,16 @@ export default function Dashboard() {
     setActiveStatusFilter(activeStatusFilter === status ? null : status);
   };
 
-  const handleProspectCreated = (result: { leadId: string; contactId: string; prospectName: string; matchedUnits: any[] }) => {
-    console.log('[Dashboard] Prospect created with matched units', {
+  const handleProspectCreated = (result: {
+    leadId: string;
+    contactId: string;
+    prospectName: string;
+    matchedUnits: any[];
+  }) => {
+    console.log("[Dashboard] Prospect created with matched units", {
       leadId: result.leadId,
       contactId: result.contactId,
-      matchedCount: result.matchedUnits.length
+      matchedCount: result.matchedUnits.length,
     });
 
     if (result.matchedUnits.length > 0) {
@@ -323,7 +417,7 @@ export default function Dashboard() {
 
       // Open 3D viewer with first match
       const firstUnit = result.matchedUnits[0];
-      setSelectedProjectId(firstUnit.project?.id || '');
+      setSelectedProjectId(firstUnit.project?.id || "");
       setSelectedUnitNumber(firstUnit.unitNumber);
       setShow3DViewer(true);
     }
@@ -344,7 +438,10 @@ export default function Dashboard() {
         <div className="px-6 py-4">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-black uppercase tracking-tight" data-testid="text-page-title">
+              <h1
+                className="text-3xl font-black uppercase tracking-tight"
+                data-testid="text-page-title"
+              >
                 Unit <span className="text-primary">Map</span>
               </h1>
               <p className="text-sm text-muted-foreground mt-1">
@@ -444,12 +541,18 @@ export default function Dashboard() {
           {/* Units Grid */}
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-black uppercase tracking-tight" data-testid="text-units-section-title">
-                {hasActiveFilters ? 'Filtered Units' : 'All Units'}
+              <h2
+                className="text-xl font-black uppercase tracking-tight"
+                data-testid="text-units-section-title"
+              >
+                {hasActiveFilters ? "Filtered Units" : "All Units"}
               </h2>
               <div className="flex items-center gap-3">
                 {hasActiveFilters && (
-                  <span className="text-sm text-muted-foreground" data-testid="text-filter-count">
+                  <span
+                    className="text-sm text-muted-foreground"
+                    data-testid="text-filter-count"
+                  >
                     Showing {filteredUnits.length} of {units?.length || 0} units
                   </span>
                 )}
@@ -463,7 +566,10 @@ export default function Dashboard() {
                   <SlidersHorizontal className="h-4 w-4" />
                   Filters
                   {hasActiveFilters && (
-                    <Badge variant="secondary" className="ml-1 h-5 w-5 p-0 flex items-center justify-center text-xs">
+                    <Badge
+                      variant="secondary"
+                      className="ml-1 h-5 w-5 p-0 flex items-center justify-center text-xs"
+                    >
                       !
                     </Badge>
                   )}
@@ -472,10 +578,15 @@ export default function Dashboard() {
             </div>
 
             {showFilters && (
-              <div className="border bg-muted/30 rounded-lg mb-4" data-testid="panel-filters">
+              <div
+                className="border bg-muted/30 rounded-lg mb-4"
+                data-testid="panel-filters"
+              >
                 <div className="p-4 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-black uppercase tracking-tight text-sm">Filter Units</h3>
+                    <h3 className="font-black uppercase tracking-tight text-sm">
+                      Filter Units
+                    </h3>
                     {hasActiveFilters && (
                       <Button
                         variant="ghost"
@@ -493,16 +604,26 @@ export default function Dashboard() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {/* Building/Tower Filter */}
                     <div className="space-y-2">
-                      <label className="text-sm font-medium" htmlFor="filter-building">
+                      <label
+                        className="text-sm font-medium"
+                        htmlFor="filter-building"
+                      >
                         Building/Tower
                       </label>
-                      <Select value={selectedBuilding} onValueChange={setSelectedBuilding}>
-                        <SelectTrigger id="filter-building" data-testid="select-building" className="min-h-11">
+                      <Select
+                        value={selectedBuilding}
+                        onValueChange={setSelectedBuilding}
+                      >
+                        <SelectTrigger
+                          id="filter-building"
+                          data-testid="select-building"
+                          className="min-h-11"
+                        >
                           <SelectValue placeholder="All Buildings" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="all">All Buildings</SelectItem>
-                          {buildings.map(building => (
+                          {buildings.map((building) => (
                             <SelectItem key={building} value={building}>
                               {building}
                             </SelectItem>
@@ -513,18 +634,28 @@ export default function Dashboard() {
 
                     {/* Bedrooms Filter */}
                     <div className="space-y-2">
-                      <label className="text-sm font-medium" htmlFor="filter-bedrooms">
+                      <label
+                        className="text-sm font-medium"
+                        htmlFor="filter-bedrooms"
+                      >
                         Bedrooms
                       </label>
-                      <Select value={selectedBedrooms} onValueChange={setSelectedBedrooms}>
-                        <SelectTrigger id="filter-bedrooms" data-testid="select-bedrooms" className="min-h-11">
+                      <Select
+                        value={selectedBedrooms}
+                        onValueChange={setSelectedBedrooms}
+                      >
+                        <SelectTrigger
+                          id="filter-bedrooms"
+                          data-testid="select-bedrooms"
+                          className="min-h-11"
+                        >
                           <SelectValue placeholder="All Bedrooms" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="all">All Bedrooms</SelectItem>
-                          {bedroomOptions.map(beds => (
+                          {bedroomOptions.map((beds) => (
                             <SelectItem key={beds} value={beds.toString()}>
-                              {beds} Bedroom{beds !== 1 ? 's' : ''}
+                              {beds} Bedroom{beds !== 1 ? "s" : ""}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -533,18 +664,28 @@ export default function Dashboard() {
 
                     {/* Bathrooms Filter */}
                     <div className="space-y-2">
-                      <label className="text-sm font-medium" htmlFor="filter-bathrooms">
+                      <label
+                        className="text-sm font-medium"
+                        htmlFor="filter-bathrooms"
+                      >
                         Bathrooms
                       </label>
-                      <Select value={selectedBathrooms} onValueChange={setSelectedBathrooms}>
-                        <SelectTrigger id="filter-bathrooms" data-testid="select-bathrooms" className="min-h-11">
+                      <Select
+                        value={selectedBathrooms}
+                        onValueChange={setSelectedBathrooms}
+                      >
+                        <SelectTrigger
+                          id="filter-bathrooms"
+                          data-testid="select-bathrooms"
+                          className="min-h-11"
+                        >
                           <SelectValue placeholder="All Bathrooms" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="all">All Bathrooms</SelectItem>
-                          {bathroomOptions.map(baths => (
+                          {bathroomOptions.map((baths) => (
                             <SelectItem key={baths} value={baths.toString()}>
-                              {baths} Bathroom{baths !== 1 ? 's' : ''}
+                              {baths} Bathroom{baths !== 1 ? "s" : ""}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -556,18 +697,29 @@ export default function Dashboard() {
                     {/* Price Range Filter */}
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <label className="text-sm font-medium">Price Range</label>
-                        <span className="text-sm text-muted-foreground" data-testid="text-price-range">
-                          {formatCurrency(priceRange[0])} - {formatCurrency(priceRange[1])}
+                        <label className="text-sm font-medium">
+                          Price Range
+                        </label>
+                        <span
+                          className="text-sm text-muted-foreground"
+                          data-testid="text-price-range"
+                        >
+                          {formatCurrency(priceRange[0])} -{" "}
+                          {formatCurrency(priceRange[1])}
                         </span>
                       </div>
-                      <div className="min-h-11 flex items-center" data-testid="slider-price">
+                      <div
+                        className="min-h-11 flex items-center"
+                        data-testid="slider-price"
+                      >
                         <Slider
                           min={minPrice}
                           max={maxPrice}
                           step={50000}
                           value={priceRange}
-                          onValueChange={(value) => setPriceRange(value as [number, number])}
+                          onValueChange={(value) =>
+                            setPriceRange(value as [number, number])
+                          }
                           className="w-full"
                         />
                       </div>
@@ -576,18 +728,29 @@ export default function Dashboard() {
                     {/* Square Footage Filter */}
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <label className="text-sm font-medium">Square Footage</label>
-                        <span className="text-sm text-muted-foreground" data-testid="text-sqft-range">
-                          {sqftRange[0].toLocaleString()} - {sqftRange[1].toLocaleString()} SF
+                        <label className="text-sm font-medium">
+                          Square Footage
+                        </label>
+                        <span
+                          className="text-sm text-muted-foreground"
+                          data-testid="text-sqft-range"
+                        >
+                          {sqftRange[0].toLocaleString()} -{" "}
+                          {sqftRange[1].toLocaleString()} SF
                         </span>
                       </div>
-                      <div className="min-h-11 flex items-center" data-testid="slider-sqft">
+                      <div
+                        className="min-h-11 flex items-center"
+                        data-testid="slider-sqft"
+                      >
                         <Slider
                           min={minSqft}
                           max={maxSqft}
                           step={50}
                           value={sqftRange}
-                          onValueChange={(value) => setSqftRange(value as [number, number])}
+                          onValueChange={(value) =>
+                            setSqftRange(value as [number, number])
+                          }
                           className="w-full"
                         />
                       </div>
@@ -604,7 +767,10 @@ export default function Dashboard() {
                 ))}
               </div>
             ) : filteredUnits && filteredUnits.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" data-testid="grid-units">
+              <div
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+                data-testid="grid-units"
+              >
                 {filteredUnits.map((unit) => (
                   <UnitCard
                     key={unit.id}
@@ -622,14 +788,18 @@ export default function Dashboard() {
               <Card className="p-12">
                 <div className="text-center space-y-3">
                   <Building2 className="h-12 w-12 mx-auto text-muted-foreground" />
-                  <h3 className="text-lg font-black uppercase tracking-tight" data-testid="text-empty-state-title">
-                    {hasActiveFilters ? 'No Units Match Your Filters' : 'No Units Available'}
+                  <h3
+                    className="text-lg font-black uppercase tracking-tight"
+                    data-testid="text-empty-state-title"
+                  >
+                    {hasActiveFilters
+                      ? "No Units Match Your Filters"
+                      : "No Units Available"}
                   </h3>
                   <p className="text-sm text-muted-foreground max-w-sm mx-auto">
                     {hasActiveFilters
-                      ? 'Try adjusting your filter criteria to see more results.'
-                      : 'There are currently no units in the system. Units will appear here once they are added to the inventory.'
-                    }
+                      ? "Try adjusting your filter criteria to see more results."
+                      : "There are currently no units in the system. Units will appear here once they are added to the inventory."}
                   </p>
                   {hasActiveFilters && (
                     <Button
@@ -657,7 +827,7 @@ export default function Dashboard() {
             setProspectMatchedUnits([]); // Clear matched units when closing
             setCurrentProspectContext(null); // Clear prospect context
           }}
-          matchedUnitNumbers={prospectMatchedUnits.map(u => u.unitNumber)}
+          matchedUnitNumbers={prospectMatchedUnits.map((u) => u.unitNumber)}
           prospectContext={currentProspectContext || undefined}
         />
       )}
