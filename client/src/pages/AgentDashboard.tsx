@@ -18,6 +18,7 @@ import {
   useActiveClients,
   useActiveSessions,
   queryClient,
+  useAgentTasks,
 } from "@/lib/queryClient";
 import type { Lead, UnitWithDetails } from "@shared/schema";
 import { useMemo } from "react";
@@ -146,6 +147,15 @@ export default function AgentDashboard() {
     agentContextStore.setAgent(AGENT_ID, AGENT_NAME);
     setLocation(`/session/${sessionId}`);
   };
+
+  // NEW: Call the new hook to get the tasks data
+  const { data: tasks = [], isLoading: isTasksLoading } =
+    useAgentTasks(AGENT_ID);
+
+  // NEW: Calculate the pending count right here
+  const pendingTasksCount = useMemo(() => {
+    return tasks.filter((t) => t.status !== "completed").length;
+  }, [tasks]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -343,14 +353,15 @@ export default function AgentDashboard() {
                   <Button
                     variant="outline"
                     className="w-full uppercase font-black gap-2"
+                    // MODIFIED: The onClick handler now navigates to the /tasks page
                     onClick={() => setLocation("/tasks")}
                     data-testid="button-follow-ups"
                   >
-                    <AlertCircle className="h-4 w-4" />
                     Follow-up Tasks
-                    {pendingFollowUps > 0 && (
-                      <Badge variant="destructive" className="ml-2">
-                        {pendingFollowUps}
+                    {/* MODIFIED: Display the count from our new hook */}
+                    {pendingTasksCount > 0 && (
+                      <Badge className="ml-2 bg-warning text-warning-foreground">
+                        {pendingTasksCount}
                       </Badge>
                     )}
                   </Button>

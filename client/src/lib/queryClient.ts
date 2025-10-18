@@ -4,6 +4,7 @@ import {
   useMutation,
   useQuery,
 } from "@tanstack/react-query";
+import type { Task } from "@shared/schema"; // Make sure to import the Task type
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
@@ -580,6 +581,23 @@ export const useActiveSessions = (agentId: string | null) => {
   });
 };
 
+// NEW: Hook to fetch all tasks for a given agent
+const fetchAgentTasks = async (agentId: string): Promise<Task[]> => {
+  const response = await apiRequest("GET", `/api/agents/${agentId}/tasks`);
+  return response.json();
+};
+
+export const useAgentTasks = (agentId: string | null) => {
+  return useQuery<Task[]>({
+    queryKey: ["/api/agents", agentId, "tasks"],
+    queryFn: () => {
+      if (!agentId) throw new Error("No agent ID provided");
+      return fetchAgentTasks(agentId);
+    },
+    enabled: !!agentId,
+  });
+};
+
 // Type for showing session response (used by both session and visit endpoints)
 export type ShowingSession = {
   id: string;
@@ -740,9 +758,7 @@ export const useMarkUnitToured = (sessionId: string | null) => {
 };
 
 // Remove a toured unit from session
-const removeTouredUnit = async (
-  touredUnitId: string,
-): Promise<void> => {
+const removeTouredUnit = async (touredUnitId: string): Promise<void> => {
   const response = await apiRequest(
     "DELETE",
     `/api/toured-units/${touredUnitId}`,

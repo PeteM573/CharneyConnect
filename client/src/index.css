@@ -186,6 +186,12 @@
   /* Fallback for older browsers */
   --destructive-border: hsl(var(--destructive));
   --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /*Warning badge*/
+  --warning: 0 100% 67%;
+  /* This corresponds to #FF5959 */
+  --warning-foreground: 0 0% 0%;
+  /* Pure white for the text */
 }
 
 .dark {

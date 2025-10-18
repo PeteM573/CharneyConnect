@@ -1,4 +1,3 @@
-
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/card";
@@ -7,7 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Clock, CheckCircle2, AlertCircle, Calendar } from "lucide-react";
+import {
+  ArrowLeft,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  Calendar,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Task } from "@shared/schema";
@@ -30,7 +35,9 @@ export default function TasksPage() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/agents", AGENT_ID, "tasks"] });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/agents", AGENT_ID, "tasks"],
+      });
       toast({
         title: "Task Completed",
         description: "Task marked as complete successfully.",
@@ -48,19 +55,21 @@ export default function TasksPage() {
   const getPriorityColor = (priority: string): string => {
     switch (priority?.toLowerCase()) {
       case "urgent":
-        return "text-destructive";
+        return "text-destructive-foreground";
       case "high":
-        return "text-primary";
+        return "text-primary-foreground";
       case "medium":
-        return "text-status-on-hold";
+        return "text-primary-foreground";
       case "low":
-        return "text-muted-foreground";
+        return "text-primary-foreground";
       default:
-        return "text-muted-foreground";
+        return "text-primary-foreground";
     }
   };
 
-  const getPriorityBadgeVariant = (priority: string): "default" | "secondary" | "destructive" | "outline" => {
+  const getPriorityBadgeVariant = (
+    priority: string,
+  ): "default" | "secondary" | "destructive" | "outline" => {
     switch (priority?.toLowerCase()) {
       case "urgent":
         return "destructive";
@@ -88,8 +97,8 @@ export default function TasksPage() {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <div className="border-b-4 border-primary bg-gradient-to-br from-card via-card to-primary/10 shadow-2xl">
-        <div className="px-6 py-12 md:py-16">
-          <div className="max-w-4xl mx-auto">
+        <div className="px-6 py-6">
+          <div className="max-w-3xl mx-auto">
             <Button
               variant="ghost"
               onClick={() => setLocation("/")}
@@ -100,10 +109,15 @@ export default function TasksPage() {
               BACK TO DASHBOARD
             </Button>
 
-            <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tight mb-2 leading-none bg-gradient-to-r from-foreground to-primary bg-clip-text text-transparent">
-              Follow-up Tasks
+            <h1 className="text-4xl md:text-5xl font-bold uppercase tracking-tight mb-4 leading-none">
+              <span className="text-foreground">Follow-up </span>
+              <span className="text-primary">Tasks</span>
             </h1>
-            <p className="text-sm text-muted-foreground uppercase tracking-widest font-bold">
+            <p
+              className="text-sm text-muted-foreground uppercase tracking-widest font-bold flex items-center gap-2"
+              data-testid="text-role"
+            >
+              <span className="h-2 w-2 rounded-full bg-primary animate-pulse"></span>
               Manage your follow-up checklist
             </p>
           </div>
@@ -125,11 +139,17 @@ export default function TasksPage() {
           {!isLoading && tasks.length === 0 && (
             <Card className="p-12 text-center">
               <CheckCircle2 className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-50" />
-              <h3 className="text-xl font-black uppercase mb-2">No Tasks Found</h3>
+              <h3 className="text-xl font-black uppercase mb-2">
+                No Tasks Found
+              </h3>
               <p className="text-muted-foreground mb-6">
-                All caught up! Tasks will appear here when created by automation.
+                All caught up! Tasks will appear here when created by
+                automation.
               </p>
-              <Button onClick={() => setLocation("/")} data-testid="button-return-dashboard">
+              <Button
+                onClick={() => setLocation("/")}
+                data-testid="button-return-dashboard"
+              >
                 Return to Dashboard
               </Button>
             </Card>
@@ -156,7 +176,9 @@ export default function TasksPage() {
                       <div className="flex items-start gap-4 flex-1">
                         <Checkbox
                           checked={false}
-                          onCheckedChange={() => handleCompleteTask(task.id, task.status)}
+                          onCheckedChange={() =>
+                            handleCompleteTask(task.id, task.status)
+                          }
                           disabled={completeTaskMutation.isPending}
                           className="mt-1"
                           data-testid={`checkbox-task-${task.id}`}
@@ -189,9 +211,15 @@ export default function TasksPage() {
 
                     <div className="flex items-center gap-4 text-xs text-muted-foreground ml-9">
                       {task.dueDate && (
-                        <span className="flex items-center gap-1" data-testid={`text-due-date-${task.id}`}>
+                        <span
+                          className="flex items-center gap-1"
+                          data-testid={`text-due-date-${task.id}`}
+                        >
                           <Calendar className="h-3 w-3" />
-                          Due {formatDistanceToNow(new Date(task.dueDate), { addSuffix: true })}
+                          Due{" "}
+                          {formatDistanceToNow(new Date(task.dueDate), {
+                            addSuffix: true,
+                          })}
                         </span>
                       )}
                       {task.automationSource && (
@@ -251,7 +279,10 @@ export default function TasksPage() {
 
                     {task.completedAt && (
                       <div className="text-xs text-muted-foreground ml-9">
-                        Completed {formatDistanceToNow(new Date(task.completedAt), { addSuffix: true })}
+                        Completed{" "}
+                        {formatDistanceToNow(new Date(task.completedAt), {
+                          addSuffix: true,
+                        })}
                       </div>
                     )}
                   </Card>
