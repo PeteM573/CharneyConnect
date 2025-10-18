@@ -301,7 +301,7 @@ export function EndSessionDialog({
                 Pause & Schedule Follow Up
               </div>
               <span className="text-xs font-normal text-black/80">
-                End session and create a follow-up task with custom date
+                Pause session and create a follow-up task with custom date
               </span>
             </Button>
 
