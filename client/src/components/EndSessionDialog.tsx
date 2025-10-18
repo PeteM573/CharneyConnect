@@ -278,7 +278,7 @@ export function EndSessionDialog({
             >
               <div className="flex items-center gap-2 font-black uppercase text-base">
                 <FileEdit className="h-5 w-5" />
-                {isEnding ? "Completing..." : "Log & Edit Synopsis"}
+                {isEnding ? "Completing..." : "Log & Summarize"}
               </div>
               <span className="text-xs font-normal text-blue-100">
                 End session and review AI-generated synopsis before sending
