@@ -224,7 +224,7 @@ export function EndSessionDialog({
                   <CheckCircle className="h-4 w-4" />
                   Units Toured:
                 </span>
-                <Badge variant="outline" className="bg-green-50 text-green-700 border-green-300 font-black text-base px-4 py-1">
+                <Badge variant="outline" className="bg-amber-500/10 text-primary border-amber-500/20 font-black text-base px-4 py-1">
                   {sessionData.touredUnitsCount}
                 </Badge>
               </div>
