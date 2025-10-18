@@ -274,13 +274,13 @@ export function EndSessionDialog({
             <Button
               onClick={() => setShowScheduleModal(true)}
               disabled={isEnding}
-              className="w-full h-auto py-4 flex-col items-start gap-1 bg-green-50 hover:bg-green-100 text-green-700 border-2 border-green-300"
+              className="w-full h-auto py-4 flex-col items-start gap-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 border-2 border-amber-500/20"
             >
-              <div className="flex items-center gap-2 font-black uppercase text-base text-green-700">
+              <div className="flex items-center gap-2 font-black uppercase text-base text-amber-600">
                 <Calendar className="h-5 w-5" />
                 Pause & Schedule Follow Up
               </div>
-              <span className="text-xs font-normal text-green-600">
+              <span className="text-xs font-normal text-amber-600/80">
                 End session and create a follow-up task with custom date
               </span>
             </Button>
