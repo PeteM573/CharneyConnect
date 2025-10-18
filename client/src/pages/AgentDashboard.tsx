@@ -152,7 +152,7 @@ export default function AgentDashboard() {
       {/* Header: Agent Profile */}
       <div className="border-b-4 border-primary bg-gradient-to-br from-card via-card to-primary/10 shadow-2xl">
         <div className="px-6 py-16 md:py-20">
-          <div className="max-w-6xl mx-auto">
+          <div className="max-w-3xl mx-auto">
             <h1
               className="text-4xl md:text-5xl font-bold uppercase tracking-tight mb-4 leading-none"
               data-testid="text-welcome"
