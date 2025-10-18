@@ -19,7 +19,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-card border-b-4 border-primary">
-      <div className="flex h-28 items-center justify-between px-6 gap-4">
+      <div className="flex h-20 items-center justify-between px-6 gap-4">
         <div className="flex items-center gap-8">
           <Link href="/">
             <div
@@ -27,7 +27,7 @@ export function Header() {
               data-testid="link-home"
             >
               {/* MODIFIED: Add the new `font-logo` class */}
-              <h1 className="text-xl font-logo uppercase tracking-tight">
+              <h1 className="text-3xl font-logo uppercase tracking-tight underline">
                 <u>Charney</u> <span className="text-primary">CRM</span>
               </h1>
             </div>
