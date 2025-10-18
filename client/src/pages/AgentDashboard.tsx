@@ -173,48 +173,7 @@ export default function AgentDashboard() {
 
       <div className="p-6">
         <div className="max-w-6xl mx-auto space-y-6">
-          {/* Metrics Grid */}
-          {isMetricsError ? (
-            <Card className="p-8 text-center">
-              <AlertCircle className="h-12 w-12 mx-auto mb-4 text-destructive" />
-              <p className="text-lg font-bold text-destructive mb-2">
-                Failed to Load Metrics
-              </p>
-              <p className="text-sm text-muted-foreground mb-4">
-                Unable to fetch dashboard data
-              </p>
-              <Button
-                onClick={() =>
-                  queryClient.invalidateQueries({
-                    queryKey: ["/api/agents", AGENT_ID, "dashboard"],
-                  })
-                }
-                className="min-h-[48px] touch-manipulation"
-              >
-                Retry
-              </Button>
-            </Card>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <MetricCard
-                title="Active Sessions"
-                value={isMetricsLoading ? "..." : activeSessions.length}
-                color="text-primary"
-              />
-              <MetricCard
-                title="Pending Follow-ups"
-                value={isMetricsLoading ? "..." : pendingFollowUps}
-                color="text-destructive"
-              />
-              <MetricCard
-                title="Projects Qualified"
-                value={isMetricsLoading ? "..." : projectCount}
-                color="text-green-600"
-              />
-            </div>
-          )}
-
-          {/* Main Content: Active Sessions & Quick Actions */}
+          {/* Main Content: Active Sessions & Stats/Quick Actions */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Active Sessions Grid */}
             <div className="lg:col-span-2 space-y-4">
@@ -294,11 +253,64 @@ export default function AgentDashboard() {
                 )}
             </div>
 
-            {/* Quick Actions Card */}
+            {/* Stats Overview & Quick Actions */}
             <div className="space-y-4">
               <h2 className="text-2xl font-black uppercase tracking-tight">
-                Quick Actions
+                Overview
               </h2>
+              
+              {/* Stats Overview Card */}
+              {isMetricsError ? (
+                <Card className="p-8 text-center shadow-lg">
+                  <AlertCircle className="h-12 w-12 mx-auto mb-4 text-destructive" />
+                  <p className="text-lg font-bold text-destructive mb-2">
+                    Failed to Load Metrics
+                  </p>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Unable to fetch dashboard data
+                  </p>
+                  <Button
+                    onClick={() =>
+                      queryClient.invalidateQueries({
+                        queryKey: ["/api/agents", AGENT_ID, "dashboard"],
+                      })
+                    }
+                    className="min-h-[48px] touch-manipulation"
+                  >
+                    Retry
+                  </Button>
+                </Card>
+              ) : (
+                <Card className="shadow-lg" data-testid="card-stats-overview">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-black uppercase">
+                      Stats
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">Active Sessions</span>
+                      <span className="text-2xl font-black text-primary tabular-nums" data-testid="stat-active-sessions">
+                        {isMetricsLoading ? "..." : activeSessions.length}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">Pending Follow-ups</span>
+                      <span className="text-2xl font-black text-destructive tabular-nums" data-testid="stat-pending-followups">
+                        {isMetricsLoading ? "..." : pendingFollowUps}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">Projects Qualified</span>
+                      <span className="text-2xl font-black text-green-600 tabular-nums" data-testid="stat-projects-qualified">
+                        {isMetricsLoading ? "..." : projectCount}
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Quick Actions Card */}
               <Card className="shadow-lg" data-testid="card-quick-actions">
                 <CardHeader>
                   <CardTitle className="text-lg font-black uppercase">
