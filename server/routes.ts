@@ -1108,16 +1108,15 @@ Keep it concise, friendly, and action-oriented.`;
           ),
         );
 
-      // Count pending follow-up tasks
+      // Count pending tasks (all sources)
       const pendingFollowUps = await db
         .select({ count: sql<number>`count(*)` })
         .from(tasks)
         .where(
           and(
             eq(tasks.agentId, agentId),
-            eq(tasks.status, "pending"),
-            eq(tasks.automationSource, "showing_complete"),
-          ),
+            eq(tasks.status, "pending")
+          )
         );
 
       // Count projects with active leads

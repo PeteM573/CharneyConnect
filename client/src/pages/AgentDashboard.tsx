@@ -312,11 +312,11 @@ export default function AgentDashboard() {
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-muted-foreground">
-                        Pending Follow-ups
+                        Pending Tasks
                       </span>
                       <span
                         className="text-2xl font-black text-destructive tabular-nums"
-                        data-testid="stat-pending-followups"
+                        data-testid="stat-pending-tasks"
                       >
                         {isMetricsLoading ? "..." : pendingFollowUps}
                       </span>
