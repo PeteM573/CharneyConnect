@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, Clock, Calendar, Copy, ExternalLink, Save, Send, FileEdit } from 'lucide-react';
+import { CheckCircle, Clock, Calendar, Copy, ExternalLink, Save, Send, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { ScheduleFollowupModal } from './ScheduleFollowupModal';
@@ -289,13 +289,13 @@ export function EndSessionDialog({
             <Button
               onClick={handleLogAndEditSynopsis}
               disabled={isEnding}
-              className="w-full h-auto py-4 flex-col items-start gap-1 bg-blue-600 hover:bg-blue-700"
+              className="w-full h-auto py-4 flex-col items-start gap-1 bg-primary/10 hover:bg-primary/20 text-primary border-2 border-primary/30"
             >
-              <div className="flex items-center gap-2 font-black uppercase text-base">
-                <FileEdit className="h-5 w-5" />
-                {isEnding ? "Completing..." : "Log & Summarize"}
+              <div className="flex items-center gap-2 font-black uppercase text-base text-primary">
+                <FileText className="h-5 w-5" />
+                LOG & SUMMARIZE
               </div>
-              <span className="text-xs font-normal text-blue-100">
+              <span className="text-xs font-normal text-primary/80">
                 End session and review AI-generated synopsis before sending
               </span>
             </Button>
