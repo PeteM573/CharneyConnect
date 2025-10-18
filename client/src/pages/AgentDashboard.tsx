@@ -4,9 +4,21 @@ import { Link, useLocation } from "wouter";
 import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Building2, Users, Calendar, CheckCircle, ArrowRight, AlertCircle } from "lucide-react";
+import {
+  Building2,
+  Users,
+  Calendar,
+  CheckCircle,
+  ArrowRight,
+  AlertCircle,
+} from "lucide-react";
 import { agentContextStore } from "@/lib/localStores";
-import { useDashboardMetrics, useActiveClients, useActiveSessions, queryClient } from "@/lib/queryClient";
+import {
+  useDashboardMetrics,
+  useActiveClients,
+  useActiveSessions,
+  queryClient,
+} from "@/lib/queryClient";
 import type { Lead, UnitWithDetails } from "@shared/schema";
 import { useMemo } from "react";
 import { SessionCreationDialog } from "@/components/SessionCreationDialog";
@@ -18,10 +30,21 @@ const AGENT_ROLE = "SENIOR SALES AGENT";
 const AGENT_ID = "agent-001";
 
 // Simple Metric Card Component
-const MetricCard = ({ title, value, color }: { title: string; value: string | number; color: string }) => (
+const MetricCard = ({
+  title,
+  value,
+  color,
+}: {
+  title: string;
+  value: string | number;
+  color: string;
+}) => (
   <Card className="text-center shadow-md hover-elevate transition-all hover:shadow-xl border-2 border-border/50">
     <CardContent className="p-10">
-      <p className={`text-7xl font-black ${color} mb-4 leading-none tabular-nums`} data-testid={`metric-${title.toLowerCase().replace(/\s+/g, '-')}`}>
+      <p
+        className={`text-7xl font-black ${color} mb-4 leading-none tabular-nums`}
+        data-testid={`metric-${title.toLowerCase().replace(/\s+/g, "-")}`}
+      >
         {value}
       </p>
       <CardTitle className="text-xs font-black uppercase tracking-widest text-muted-foreground">
@@ -38,26 +61,42 @@ export default function AgentDashboard() {
   const [isSessionCreationOpen, setIsSessionCreationOpen] = useState(false);
 
   // Fetch dashboard metrics
-  const { data: metrics, isLoading: isMetricsLoading, isError: isMetricsError } = useDashboardMetrics(AGENT_ID);
+  const {
+    data: metrics,
+    isLoading: isMetricsLoading,
+    isError: isMetricsError,
+  } = useDashboardMetrics(AGENT_ID);
 
   // Fetch active clients (qualified leads) for an agent
-  const { data: activeClients = [], isLoading: isClientsLoading, isError: isClientsError } = useActiveClients(AGENT_ID);
+  const {
+    data: activeClients = [],
+    isLoading: isClientsLoading,
+    isError: isClientsError,
+  } = useActiveClients(AGENT_ID);
 
   // Fetch active sessions for the agent
-  const { data: activeSessions = [], isLoading: isSessionsLoading, isError: isSessionsError } = useActiveSessions(AGENT_ID);
+  const {
+    data: activeSessions = [],
+    isLoading: isSessionsLoading,
+    isError: isSessionsError,
+  } = useActiveSessions(AGENT_ID);
 
   // Format active clients with computed fields
   const formattedClients = useMemo(() => {
-    return (activeClients as any[]).map(client => ({
+    return (activeClients as any[]).map((client) => ({
       id: client.id,
-      name: client.name || `${client.firstName || ''} ${client.lastName || ''}`.trim(),
+      name:
+        client.name ||
+        `${client.firstName || ""} ${client.lastName || ""}`.trim(),
       leadScore: client.leadScore || 0,
       nextFollowUpDate: client.nextFollowUpDate
-        ? new Date(client.nextFollowUpDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-        : 'No date set'
+        ? new Date(client.nextFollowUpDate).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+          })
+        : "No date set",
     }));
   }, [activeClients]);
-
 
   // Fetch active leads for fallback display
   const { data: leads = [] } = useQuery<Lead[]>({
@@ -74,17 +113,20 @@ export default function AgentDashboard() {
   const projectCount = metrics?.projectCount ?? 0;
 
   // Project summaries
-  const projectStats = units.reduce((acc, unit) => {
-    const projectName = unit.project?.name || "Unknown";
-    if (!acc[projectName]) {
-      acc[projectName] = { total: 0, available: 0 };
-    }
-    acc[projectName].total++;
-    if (unit.status === "available") {
-      acc[projectName].available++;
-    }
-    return acc;
-  }, {} as Record<string, { total: number; available: number }>);
+  const projectStats = units.reduce(
+    (acc, unit) => {
+      const projectName = unit.project?.name || "Unknown";
+      if (!acc[projectName]) {
+        acc[projectName] = { total: 0, available: 0 };
+      }
+      acc[projectName].total++;
+      if (unit.status === "available") {
+        acc[projectName].available++;
+      }
+      return acc;
+    },
+    {} as Record<string, { total: number; available: number }>,
+  );
 
   const handleGoToViewer = () => {
     // Store agent context
@@ -111,10 +153,17 @@ export default function AgentDashboard() {
       <div className="border-b-4 border-primary bg-gradient-to-br from-card via-card to-primary/10 shadow-2xl">
         <div className="px-6 py-16 md:py-20">
           <div className="max-w-6xl mx-auto">
-            <h1 className="text-5xl md:text-7xl font-black uppercase tracking-tight mb-4 leading-none bg-gradient-to-r from-foreground to-primary bg-clip-text text-transparent" data-testid="text-welcome">
-              WELCOME BACK, {AGENT_NAME}
+            <h1
+              className="text-4xl md:text-5xl font-bold uppercase tracking-tight mb-4 leading-none"
+              data-testid="text-welcome"
+            >
+              <span className="text-foreground">WELCOME </span>
+              <span className="text-primary">BACK, {AGENT_NAME}</span>
             </h1>
-            <p className="text-sm text-muted-foreground uppercase tracking-widest font-bold flex items-center gap-2" data-testid="text-role">
+            <p
+              className="text-sm text-muted-foreground uppercase tracking-widest font-bold flex items-center gap-2"
+              data-testid="text-role"
+            >
               <span className="h-2 w-2 rounded-full bg-primary animate-pulse"></span>
               {AGENT_ROLE}
             </p>
@@ -128,10 +177,18 @@ export default function AgentDashboard() {
           {isMetricsError ? (
             <Card className="p-8 text-center">
               <AlertCircle className="h-12 w-12 mx-auto mb-4 text-destructive" />
-              <p className="text-lg font-bold text-destructive mb-2">Failed to Load Metrics</p>
-              <p className="text-sm text-muted-foreground mb-4">Unable to fetch dashboard data</p>
+              <p className="text-lg font-bold text-destructive mb-2">
+                Failed to Load Metrics
+              </p>
+              <p className="text-sm text-muted-foreground mb-4">
+                Unable to fetch dashboard data
+              </p>
               <Button
-                onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/agents", AGENT_ID, "dashboard"] })}
+                onClick={() =>
+                  queryClient.invalidateQueries({
+                    queryKey: ["/api/agents", AGENT_ID, "dashboard"],
+                  })
+                }
                 className="min-h-[48px] touch-manipulation"
               >
                 Retry
@@ -141,17 +198,17 @@ export default function AgentDashboard() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <MetricCard
                 title="Active Sessions"
-                value={isMetricsLoading ? '...' : activeSessions.length}
+                value={isMetricsLoading ? "..." : activeSessions.length}
                 color="text-primary"
               />
               <MetricCard
                 title="Pending Follow-ups"
-                value={isMetricsLoading ? '...' : pendingFollowUps}
+                value={isMetricsLoading ? "..." : pendingFollowUps}
                 color="text-destructive"
               />
               <MetricCard
                 title="Projects Qualified"
-                value={isMetricsLoading ? '...' : projectCount}
+                value={isMetricsLoading ? "..." : projectCount}
                 color="text-green-600"
               />
             </div>
@@ -159,22 +216,39 @@ export default function AgentDashboard() {
 
           {/* Main Content: Active Sessions & Quick Actions */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
             {/* Active Sessions Grid */}
             <div className="lg:col-span-2 space-y-4">
-              <h2 className="text-2xl font-black uppercase tracking-tight">Active Sessions</h2>
+              <h2 className="text-2xl font-black uppercase tracking-tight">
+                Active Sessions
+              </h2>
 
               {isSessionsLoading && (
-                <p className="text-muted-foreground" data-testid="loading-sessions">Loading active sessions...</p>
+                <p
+                  className="text-muted-foreground"
+                  data-testid="loading-sessions"
+                >
+                  Loading active sessions...
+                </p>
               )}
 
               {isSessionsError && (
-                <Card className="shadow-lg p-8 text-center" data-testid="card-sessions-error">
+                <Card
+                  className="shadow-lg p-8 text-center"
+                  data-testid="card-sessions-error"
+                >
                   <AlertCircle className="h-12 w-12 mx-auto mb-4 text-destructive" />
-                  <p className="text-destructive font-bold mb-2">Failed to Load Active Sessions</p>
-                  <p className="text-sm text-muted-foreground mb-4">There was an error fetching your active sessions</p>
+                  <p className="text-destructive font-bold mb-2">
+                    Failed to Load Active Sessions
+                  </p>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    There was an error fetching your active sessions
+                  </p>
                   <Button
-                    onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/agents", AGENT_ID, "active-sessions"] })}
+                    onClick={() =>
+                      queryClient.invalidateQueries({
+                        queryKey: ["/api/agents", AGENT_ID, "active-sessions"],
+                      })
+                    }
                     className="min-h-[48px] touch-manipulation"
                   >
                     Retry Loading Sessions
@@ -182,41 +256,54 @@ export default function AgentDashboard() {
                 </Card>
               )}
 
-              {!isSessionsLoading && !isSessionsError && activeSessions.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {activeSessions.map(session => (
-                    <ActiveSessionCard
-                      key={session.id}
-                      sessionId={session.id}
-                      clientName={session.clientName}
-                      projectName={session.projectName}
-                      unitsViewed={session.unitsViewed}
-                      lastActivity={session.lastActivity}
-                      onResume={handleResumeSession}
-                    />
-                  ))}
-                </div>
-              )}
+              {!isSessionsLoading &&
+                !isSessionsError &&
+                activeSessions.length > 0 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {activeSessions.map((session) => (
+                      <ActiveSessionCard
+                        key={session.id}
+                        sessionId={session.id}
+                        clientName={session.clientName}
+                        projectName={session.projectName}
+                        unitsViewed={session.unitsViewed}
+                        lastActivity={session.lastActivity}
+                        onResume={handleResumeSession}
+                      />
+                    ))}
+                  </div>
+                )}
 
-              {!isSessionsLoading && !isSessionsError && activeSessions.length === 0 && (
-                <Card className="shadow-lg" data-testid="card-no-sessions">
-                  <CardContent className="py-12 text-center">
-                    <Users className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                    <p className="text-muted-foreground mb-4">No active sessions found.</p>
-                    <Button onClick={handleStartNewSession} data-testid="button-start-new-session">
-                      Start New Session
-                    </Button>
-                  </CardContent>
-                </Card>
-              )}
+              {!isSessionsLoading &&
+                !isSessionsError &&
+                activeSessions.length === 0 && (
+                  <Card className="shadow-lg" data-testid="card-no-sessions">
+                    <CardContent className="py-12 text-center">
+                      <Users className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                      <p className="text-muted-foreground mb-4">
+                        No active sessions found.
+                      </p>
+                      <Button
+                        onClick={handleStartNewSession}
+                        data-testid="button-start-new-session"
+                      >
+                        Start New Session
+                      </Button>
+                    </CardContent>
+                  </Card>
+                )}
             </div>
 
             {/* Quick Actions Card */}
             <div className="space-y-4">
-              <h2 className="text-2xl font-black uppercase tracking-tight">Quick Actions</h2>
+              <h2 className="text-2xl font-black uppercase tracking-tight">
+                Quick Actions
+              </h2>
               <Card className="shadow-lg" data-testid="card-quick-actions">
                 <CardHeader>
-                  <CardTitle className="text-lg font-black uppercase">Actions</CardTitle>
+                  <CardTitle className="text-lg font-black uppercase">
+                    Actions
+                  </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <Button
@@ -229,7 +316,7 @@ export default function AgentDashboard() {
                   <Button
                     variant="outline"
                     className="w-full uppercase font-black gap-2"
-                    onClick={() => setLocation('/tasks')}
+                    onClick={() => setLocation("/tasks")}
                     data-testid="button-follow-ups"
                   >
                     <AlertCircle className="h-4 w-4" />
@@ -243,17 +330,31 @@ export default function AgentDashboard() {
 
                   {/* Project Inventory Summary */}
                   <div className="pt-3 border-t space-y-2">
-                    <p className="text-sm font-bold uppercase text-muted-foreground">Inventory</p>
-                    {Object.entries(projectStats).slice(0, 2).map(([projectName, stats]) => (
-                      <div key={projectName} className="flex justify-between items-center text-sm">
-                        <span className="font-medium">{projectName}</span>
-                        <Badge variant="outline" data-testid={`badge-${projectName.toLowerCase().replace(/\s+/g, '-')}`}>
-                          {stats.available} Available
-                        </Badge>
-                      </div>
-                    ))}
+                    <p className="text-sm font-bold uppercase text-muted-foreground">
+                      Inventory
+                    </p>
+                    {Object.entries(projectStats)
+                      .slice(0, 2)
+                      .map(([projectName, stats]) => (
+                        <div
+                          key={projectName}
+                          className="flex justify-between items-center text-sm"
+                        >
+                          <span className="font-medium">{projectName}</span>
+                          <Badge
+                            variant="outline"
+                            data-testid={`badge-${projectName.toLowerCase().replace(/\s+/g, "-")}`}
+                          >
+                            {stats.available} Available
+                          </Badge>
+                        </div>
+                      ))}
                     <Link href="/dashboard">
-                      <Button variant="link" className="p-0 w-full justify-start uppercase font-black text-xs" data-testid="button-browse-inventory">
+                      <Button
+                        variant="link"
+                        className="p-0 w-full justify-start uppercase font-black text-xs"
+                        data-testid="button-browse-inventory"
+                      >
                         Browse All Inventory →
                       </Button>
                     </Link>
@@ -266,14 +367,19 @@ export default function AgentDashboard() {
           {/* Navigation Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Link href="/dashboard">
-              <Card className="cursor-pointer hover-elevate active-elevate-2 transition-all h-full" data-testid="card-nav-units">
+              <Card
+                className="cursor-pointer hover-elevate active-elevate-2 transition-all h-full"
+                data-testid="card-nav-units"
+              >
                 <CardContent className="pt-6 flex items-center gap-4">
                   <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
                     <Building2 className="h-6 w-6 text-primary" />
                   </div>
                   <div className="flex-1">
                     <p className="font-black uppercase text-lg">Sessions</p>
-                    <p className="text-sm text-muted-foreground">Browse all inventory</p>
+                    <p className="text-sm text-muted-foreground">
+                      Browse all inventory
+                    </p>
                   </div>
                   <ArrowRight className="h-5 w-5 text-muted-foreground" />
                 </CardContent>
@@ -281,14 +387,21 @@ export default function AgentDashboard() {
             </Link>
 
             <Link href="/leads">
-              <Card className="cursor-pointer hover-elevate active-elevate-2 transition-all h-full" data-testid="card-nav-leads">
+              <Card
+                className="cursor-pointer hover-elevate active-elevate-2 transition-all h-full"
+                data-testid="card-nav-leads"
+              >
                 <CardContent className="pt-6 flex items-center gap-4">
                   <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
                     <Users className="h-6 w-6 text-primary" />
                   </div>
                   <div className="flex-1">
-                    <p className="font-black uppercase text-lg">Leads & Pipeline</p>
-                    <p className="text-sm text-muted-foreground">Manage your prospects</p>
+                    <p className="font-black uppercase text-lg">
+                      Leads & Pipeline
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Manage your prospects
+                    </p>
                   </div>
                   <ArrowRight className="h-5 w-5 text-muted-foreground" />
                 </CardContent>
@@ -304,7 +417,9 @@ export default function AgentDashboard() {
         onClose={() => setIsSessionCreationOpen(false)}
         agentId={AGENT_ID}
         onSessionStart={(sessionId, leadId, projectId) => {
-          console.log(`[AgentDashboard] Session started: ${sessionId}, Lead: ${leadId}, Project: ${projectId}`);
+          console.log(
+            `[AgentDashboard] Session started: ${sessionId}, Lead: ${leadId}, Project: ${projectId}`,
+          );
           setLocation(`/session/${sessionId}`);
         }}
       />

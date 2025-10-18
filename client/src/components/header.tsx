@@ -7,19 +7,30 @@ export function Header() {
   const [location] = useLocation();
 
   const navItems = [
-    { path: "/agent/select", label: "Agent", icon: UserCog, testId: "link-agent" },
+    {
+      path: "/agent/select",
+      label: "Agent",
+      icon: UserCog,
+      testId: "link-agent",
+    },
     { path: "/", label: "Sessions", icon: Building2, testId: "link-dashboard" },
     { path: "/leads", label: "Leads", icon: Users, testId: "link-leads" },
   ];
 
   return (
     <header className="sticky top-0 z-50 w-full bg-card border-b-4 border-primary">
-      <div className="flex h-16 items-center justify-between px-6 gap-4">
+      <div className="flex h-28 items-center justify-between px-6 gap-4">
         <div className="flex items-center gap-8">
           <Link href="/">
-            <div className="flex items-center gap-2 hover-elevate active-elevate-2 px-3 py-2 rounded transition-all cursor-pointer" data-testid="link-home">
+            <div
+              className="flex items-center gap-2 hover-elevate active-elevate-2 px-3 py-2 rounded transition-all cursor-pointer"
+              data-testid="link-home"
+            >
               <Building2 className="h-6 w-6 text-primary" />
-              <h1 className="text-xl font-black uppercase tracking-tight">Charney <span className="text-primary">CRM</span></h1>
+              {/* MODIFIED: Add the new `font-logo` class */}
+              <h1 className="text-xl font-logo uppercase tracking-tight">
+                <u>Charney</u> <span className="text-primary">CRM</span>
+              </h1>
             </div>
           </Link>
 
@@ -27,7 +38,7 @@ export function Header() {
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = location === item.path;
-              
+
               return (
                 <Button
                   key={item.path}
@@ -35,7 +46,7 @@ export function Header() {
                   size="default"
                   className={cn(
                     "gap-2 uppercase font-bold tracking-wide text-xs",
-                    isActive && "text-foreground"
+                    isActive && "text-foreground",
                   )}
                   data-testid={item.testId}
                   asChild
