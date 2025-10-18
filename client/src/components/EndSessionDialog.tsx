@@ -274,7 +274,7 @@ export function EndSessionDialog({
             <Button
               onClick={() => setShowScheduleModal(true)}
               disabled={isEnding}
-              className="w-full h-auto py-4 flex-col items-start gap-1 bg-green-600 hover:bg-green-700"
+              className="w-full h-auto py-4 flex-col items-start gap-1 bg-green-500 hover:bg-green-600"
             >
               <div className="flex items-center gap-2 font-black uppercase text-base">
                 <Calendar className="h-5 w-5" />
