@@ -167,8 +167,8 @@ export default function AgentDashboard() {
               className="text-4xl md:text-5xl font-bold uppercase tracking-tight mb-4 leading-none"
               data-testid="text-welcome"
             >
-              <span className="text-foreground">WELCOME </span>
-              <span className="text-primary">BACK, {AGENT_NAME}</span>
+              <span className="text-foreground">WELCOME, </span>
+              <span className="text-primary">{AGENT_NAME}</span>
             </h1>
             <p
               className="text-sm text-muted-foreground uppercase tracking-widest font-bold flex items-center gap-2"
