@@ -24,6 +24,7 @@ export function CreateNewLeadForm({
 
   const [formData, setFormData] = useState({
     name: '',
+    company: '',
     email: '',
     phone: '',
     targetPriceMin: '',
@@ -39,6 +40,7 @@ export function CreateNewLeadForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: data.name,
+          company: data.company || undefined,
           email: data.email || undefined,
           phone: data.phone || undefined,
           status: 'qualified',
@@ -105,6 +107,19 @@ export function CreateNewLeadForm({
             onChange={(e) => handleInputChange('name', e.target.value)}
             required
             data-testid="input-lead-name"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="company" className="uppercase text-xs font-bold">
+            Company
+          </Label>
+          <Input
+            id="company"
+            placeholder="Company Name"
+            value={formData.company}
+            onChange={(e) => handleInputChange('company', e.target.value)}
+            data-testid="input-lead-company"
           />
         </div>
 
