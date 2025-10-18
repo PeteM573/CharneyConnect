@@ -13,7 +13,7 @@ export function Header() {
       icon: UserCog,
       testId: "link-agent",
     },
-    { path: "/", label: "Sessions", icon: Building2, testId: "link-dashboard" },
+    // { path: "/", label: "Sessions", icon: Building2, testId: "link-dashboard" },
     { path: "/leads", label: "Leads", icon: Users, testId: "link-leads" },
   ];
 
@@ -26,7 +26,6 @@ export function Header() {
               className="flex items-center gap-2 hover-elevate active-elevate-2 px-3 py-2 rounded transition-all cursor-pointer"
               data-testid="link-home"
             >
-              <Building2 className="h-6 w-6 text-primary" />
               {/* MODIFIED: Add the new `font-logo` class */}
               <h1 className="text-xl font-logo uppercase tracking-tight">
                 <u>Charney</u> <span className="text-primary">CRM</span>
