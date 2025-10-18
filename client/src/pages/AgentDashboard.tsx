@@ -164,7 +164,8 @@ export default function AgentDashboard() {
         <div className="px-6 py-6">
           <div className="max-w-3xl mx-auto">
             <h1
-              className="text-4xl md:text-5xl font-bold uppercase tracking-tight mb-4 leading-none"
+              // MODIFIED: Added `font-logo` and changed `font-bold` to `font-normal`
+              className="text-4xl md:text-5xl font-logo font-normal uppercase tracking-tight mb-4 leading-none"
               data-testid="text-welcome"
             >
               <span className="text-foreground">WELCOME, </span>
