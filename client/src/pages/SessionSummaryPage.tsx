@@ -290,7 +290,7 @@ export default function SessionSummaryPage() {
                     <Button
                       onClick={handleSendSynopsis}
                       disabled={sendSynopsisMutation.isPending || !editedSynopsis}
-                      className="bg-green-600 hover:bg-green-700 min-h-11 px-6"
+                      className="min-h-11 px-6"
                       size="lg"
                     >
                       {sendSynopsisMutation.isPending ? (
