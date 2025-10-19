@@ -452,10 +452,10 @@ DO NOT include a placeholder signature like "Best regards, [Your Name]" - the ag
 
       // Add agent signature
       if (agent) {
-        const formattedPhone = agent.phone 
+        const formattedPhone = agent.phone
           ? agent.phone.replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3")
           : "";
-        
+
         synopsis += `\n\n---\n\nBest regards,\n\n**${agent.name}**\n${agent.role || "Sales Agent"}\n${formattedPhone ? `${formattedPhone}\n` : ""}${agent.email}`;
       }
 
@@ -592,6 +592,30 @@ Keep it concise, friendly, and action-oriented.`;
         console.log(
           `[Synopsis Processed] Session: ${sessionId}, Lead: ${lead.name}`,
         );
+
+        // Create follow-up task after sending synopsis
+        try {
+          const { handleSynopsisSent } = await import("./automation");
+
+          // Get session details for agent ID
+          const [session] = await db
+            .select()
+            .from(showingSessions)
+            .where(eq(showingSessions.id, sessionId))
+            .limit(1);
+
+          if (session) {
+            await handleSynopsisSent(
+              lead.id,
+              session.agentId,
+              sessionId,
+              touredUnitsFormatted
+            );
+          }
+        } catch (autoError) {
+          console.error("[Automation] Error creating synopsis follow-up task:", autoError);
+          // Don't fail the synopsis send if automation fails
+        }
 
         res.json({
           message: "Synopsis generated successfully",

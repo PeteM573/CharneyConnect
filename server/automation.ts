@@ -113,6 +113,55 @@ export async function handlePipelineStageChange(
     });
   }
 }
+
+export async function handleSynopsisSent(
+  leadId: string,
+  agentId: string,
+  sessionId: string,
+  touredUnits: Array<{
+    unitNumber: string;
+    price: string;
+    agentNotes?: string;
+    clientInterestLevel?: string;
+  }>
+): Promise<void> {
+  try {
+    // Get lead details
+    const allLeads = await storage.getAllLeads();
+    const lead = allLeads.find(l => l.id === leadId);
+    if (!lead) return;
+
+    // Build description with unit details
+    let description = `Session synopsis email sent to ${lead.name}. Follow up within 48 hours to discuss:\n\n`;
+    
+    touredUnits.forEach((unit, index) => {
+      description += `${index + 1}. Unit ${unit.unitNumber} - $${parseFloat(unit.price).toLocaleString()}`;
+      if (unit.clientInterestLevel) {
+        description += ` (Interest: ${unit.clientInterestLevel.replace('_', ' ')})`;
+      }
+      if (unit.agentNotes) {
+        description += `\n   Notes: ${unit.agentNotes}`;
+      }
+      description += '\n';
+    });
+
+    // Create high-priority follow-up task due in 48 hours
+    await storage.createTask({
+      leadId,
+      agentId,
+      title: `Follow Up: Synopsis Sent to ${lead.name}`,
+      description,
+      priority: "high",
+      status: "pending",
+      dueDate: new Date(Date.now() + 48 * 60 * 60 * 1000), // 48 hours from now
+      automationSource: "synopsis_sent",
+    });
+
+    console.log(`[Automation] Created synopsis follow-up task for lead ${leadId}, session ${sessionId}`);
+  } catch (error) {
+    console.error("[Automation] Error in handleSynopsisSent:", error);
+  }
+}
 // NEW: Add the business logic for the post-showing workflow
 export async function handlePostShowing(visit: Visit): Promise<void> {
   const summary = await storage.getVisitSummary(visit.id);
