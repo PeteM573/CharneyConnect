@@ -188,7 +188,7 @@ export function EndSessionDialog({
 
               <div className="flex justify-between items-center py-2 border-t border-border/30">
                 <span className="text-sm text-muted-foreground font-medium">Project:</span>
-                <span className="font-bold text-base">{sessionData.projectName}</span>
+                <span className="font-bold text-base">Gowanus</span>
               </div>
 
               <div className="flex justify-between items-center py-2 border-t border-border/30">
