@@ -285,7 +285,7 @@ export default function SessionSummaryPage() {
                       variant="outline"
                       onClick={handleBackToSession}
                     >
-                      Edit Unit Tour
+                      Add/Remove Units
                     </Button>
                     <Button
                       onClick={handleSendSynopsis}
