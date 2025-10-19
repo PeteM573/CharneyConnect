@@ -451,15 +451,18 @@ export type InsertAiFeedback = z.infer<typeof insertAiFeedbackSchema>;
 // Showing Sessions table - tracks agent-led property showing sessions
 export const showingSessions = pgTable("showing_sessions", {
   id: uuid("id").primaryKey().defaultRandom(),
-  agentId: text("agent_id").notNull(),
+  agentId: varchar("agent_id", { length: 255 }).notNull(),
   contactId: uuid("contact_id").notNull().references(() => leads.id),
-  projectId: uuid("project_id").notNull(),
-  status: text("status").notNull().default("in_progress"), // 'in_progress', 'completed', 'cancelled'
+  projectId: uuid("project_id").notNull().references(() => projects.id),
+  status: varchar("status", { length: 50 }).notNull().default("in_progress"), // 'in_progress', 'completed', 'cancelled'
   startedAt: timestamp("started_at").notNull().defaultNow(),
   completedAt: timestamp("completed_at"),
+  duration: integer("duration"), // in minutes
   totalUnitsViewed: integer("total_units_viewed").default(0),
-  duration: integer("duration"), // duration in minutes
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  firstUnitViewedAt: timestamp("first_unit_viewed_at"), // When timer first started
+  totalPausedDuration: integer("total_paused_duration").default(0), // Cumulative pause time in minutes
+  lastPausedAt: timestamp("last_paused_at"), // Last pause timestamp
+  sessionStatus: varchar("session_status", { length: 50 }).default("not_started"), // "not_started", "active", "paused", "completed"
 });
 
 export type ShowingSession = typeof showingSessions.$inferSelect & {
@@ -471,6 +474,10 @@ export const insertShowingSessionSchema = createInsertSchema(showingSessions)
     completedAt: z.date().optional(),
     totalUnitsViewed: z.number().optional(),
     duration: z.number().optional(),
+    firstUnitViewedAt: z.date().optional(),
+    totalPausedDuration: z.number().optional(),
+    lastPausedAt: z.date().optional(),
+    sessionStatus: z.string().optional(),
   });
 export type InsertShowingSession = z.infer<typeof insertShowingSessionSchema>;
 
