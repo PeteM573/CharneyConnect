@@ -125,46 +125,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/showing-sessions/:id", async (req, res) => {
+  // GET single showing session
+  app.get('/api/showing-sessions/:id', async (req, res) => {
     try {
-      const [session] = await db
-        .select()
-        .from(showingSessions)
-        .where(eq(showingSessions.id, req.params.id))
-        .limit(1);
+      const sessionId = req.params.id;
+      const session = await storage.getShowingSessionById(sessionId);
 
       if (!session) {
-        return res.status(404).json({ error: "Session not found" });
+        return res.status(404).json({ error: 'Session not found' });
       }
 
-      // Get count of toured units for this session
-      const touredUnitsCount = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(touredUnits)
-        .where(eq(touredUnits.sessionId, req.params.id));
+      // Calculate duration if session is in_progress
+      let duration = 0;
+      if (session.status === 'in_progress' && session.startedAt) {
+        const startTime = new Date(session.startedAt).getTime();
+        const currentTime = Date.now();
+        duration = Math.floor((currentTime - startTime) / 1000 / 60); // minutes
+      }
 
-      // Calculate duration if session is active
-      let duration = session.duration;
-      if (session.status === "in_progress" && session.startedAt) {
-        duration = Math.floor(
-          (Date.now() - session.startedAt.getTime()) / 60000,
-        );
+      // Get the actual project from toured units to override hardcoded projectId
+      const touredUnits = await storage.getTouredUnitsForSession(sessionId);
+      if (touredUnits.length > 0 && touredUnits[0].project) {
+        session.projectId = touredUnits[0].project.id;
       }
 
       res.json({
-        id: session.id,
-        status: session.status,
-        totalUnitsViewed: Number(touredUnitsCount[0]?.count || 0),
-        startedAt: session.startedAt,
-        completedAt: session.completedAt,
-        agentId: session.agentId,
-        leadId: session.contactId,
-        projectId: session.projectId,
-        duration,
+        ...session,
+        duration
       });
     } catch (error) {
-      console.error("Error fetching showing session:", error);
-      res.status(500).json({ error: "Failed to fetch showing session" });
+      console.error('Error fetching showing session:', error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'Failed to fetch session'
+      });
     }
   });
 
@@ -1140,7 +1133,7 @@ Keep it concise, friendly, and action-oriented.`;
           and(
             eq(tasks.agentId, agentId),
             eq(tasks.status, "pending")
-          )
+          ),
         );
 
       // Count projects with active leads
