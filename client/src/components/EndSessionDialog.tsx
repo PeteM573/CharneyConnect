@@ -283,7 +283,7 @@ export function EndSessionDialog({
             >
               <div className="flex items-center gap-2 font-black uppercase text-base">
                 <Save className="h-5 w-5" />
-                Pause Session
+                Return To Agent Dashboard
               </div>
               <span className="text-xs font-normal text-muted-foreground">
                 Pause session and resume showing later
