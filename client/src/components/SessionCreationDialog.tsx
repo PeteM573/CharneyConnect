@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -8,6 +8,14 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 import type { Lead } from "@shared/schema";
@@ -25,6 +33,14 @@ interface SessionCreationDialogProps {
   ) => void;
 }
 
+interface Project {
+  id: string;
+  name: string;
+  address: string;
+  totalUnits: number;
+  available: number;
+}
+
 export function SessionCreationDialog({
   isOpen,
   onClose,
@@ -32,20 +48,29 @@ export function SessionCreationDialog({
   onSessionStart,
 }: SessionCreationDialogProps) {
   const [activeTab, setActiveTab] = useState<"search" | "create">("search");
+  const [selectedProjectId, setSelectedProjectId] = useState<string>("");
   const { toast } = useToast();
 
-  const defaultProjectId = "2320eeb4-596b-437d-b4cb-830bdb3c3b01";
+  // Fetch available projects
+  const { data: projects = [], isLoading: isLoadingProjects } = useQuery<Project[]>({
+    queryKey: ["/api/projects/counts"],
+    enabled: isOpen,
+  });
 
   // --- HOOKS MUST BE AT THE TOP LEVEL OF THE COMPONENT ---
   const createSessionMutation = useMutation({
     mutationFn: async (leadId: string) => {
+      if (!selectedProjectId) {
+        throw new Error("Please select a project");
+      }
+
       const response = await fetch("/api/showing-sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           agentId,
           contactId: leadId,
-          projectId: defaultProjectId,
+          projectId: selectedProjectId,
         }),
       });
 
@@ -63,7 +88,7 @@ export function SessionCreationDialog({
         title: "Session Started",
         description: "Your new showing session is active.",
       });
-      onSessionStart(sessionId, leadId, defaultProjectId);
+      onSessionStart(sessionId, leadId, selectedProjectId);
       handleClose();
     },
     onError: (error) => {
@@ -90,6 +115,7 @@ export function SessionCreationDialog({
 
   const handleClose = () => {
     setActiveTab("search");
+    setSelectedProjectId("");
     onClose();
   };
 
@@ -104,31 +130,63 @@ export function SessionCreationDialog({
             Start New Showing Session
           </DialogTitle>
           <DialogDescription>
-            Search for an existing lead or create a new one to begin tracking
-            the showing.
+            Select a project and choose a lead to begin tracking the showing.
           </DialogDescription>
         </DialogHeader>
 
-        {createSessionMutation.isPending ? (
+        {isLoadingProjects ? (
+          <div className="flex flex-col items-center justify-center gap-4 py-12">
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            <p className="text-muted-foreground">Loading projects...</p>
+          </div>
+        ) : createSessionMutation.isPending ? (
           <div className="flex flex-col items-center justify-center gap-4 py-12">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
             <p className="text-muted-foreground">Creating session...</p>
           </div>
         ) : (
-          <Tabs
-            value={activeTab}
-            onValueChange={(value) =>
-              setActiveTab(value as "search" | "create")
-            }
-          >
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="search" className="uppercase font-bold">
-                Search Existing Lead
-              </TabsTrigger>
-              <TabsTrigger value="create" className="uppercase font-bold">
-                Create New Lead
-              </TabsTrigger>
-            </TabsList>
+          <div className="space-y-4">
+            {/* Project Selector */}
+            <div className="space-y-2">
+              <Label htmlFor="project-select" className="text-sm font-bold uppercase">
+                Select Project
+              </Label>
+              <Select
+                value={selectedProjectId}
+                onValueChange={setSelectedProjectId}
+              >
+                <SelectTrigger id="project-select" className="w-full">
+                  <SelectValue placeholder="Choose a project to tour" />
+                </SelectTrigger>
+                <SelectContent>
+                  {projects.map((project) => (
+                    <SelectItem key={project.id} value={project.id}>
+                      <div className="flex flex-col items-start">
+                        <span className="font-bold">{project.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {project.available} available units
+                        </span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <Tabs
+              value={activeTab}
+              onValueChange={(value) =>
+                setActiveTab(value as "search" | "create")
+              }
+            >
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="search" className="uppercase font-bold">
+                  Search Existing Lead
+                </TabsTrigger>
+                <TabsTrigger value="create" className="uppercase font-bold">
+                  Create New Lead
+                </TabsTrigger>
+              </TabsList>
 
             <TabsContent value="search" className="space-y-4">
               <LeadSearchAutocomplete
@@ -144,7 +202,8 @@ export function SessionCreationDialog({
                 onCancel={() => setActiveTab("search")}
               />
             </TabsContent>
-          </Tabs>
+            </Tabs>
+          </div>
         )}
       </DialogContent>
     </Dialog>

@@ -127,15 +127,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/showing-sessions/:id", async (req, res) => {
     try {
-      const [session] = await db
-        .select()
+      const sessionData = await db
+        .select({
+          session: showingSessions,
+          projectName: projects.name,
+        })
         .from(showingSessions)
+        .leftJoin(projects, eq(showingSessions.projectId, projects.id))
         .where(eq(showingSessions.id, req.params.id))
         .limit(1);
 
-      if (!session) {
+      if (!sessionData || sessionData.length === 0) {
         return res.status(404).json({ error: "Session not found" });
       }
+
+      const { session, projectName } = sessionData[0];
 
       // Get count of toured units for this session
       const touredUnitsCount = await db
@@ -160,6 +166,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         agentId: session.agentId,
         leadId: session.contactId,
         projectId: session.projectId,
+        projectName: projectName || "Unknown Project",
         duration,
       });
     } catch (error) {

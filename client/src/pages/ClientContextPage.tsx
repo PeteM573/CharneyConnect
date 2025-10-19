@@ -596,7 +596,7 @@ export default function ClientContextPage() {
         onConfirm={handleCompleteSession}
         sessionData={{
           clientName: lead?.name || "Unknown",
-          projectName: "The Jackson", // TODO: Get from session
+          projectName: (sessionStatus as any)?.projectName || "Unknown Project",
           touredUnitsCount: touredUnits.length,
           elapsedTime: formatDuration(sessionDuration),
           startTime: sessionStatus?.startedAt?.toString() || "",
