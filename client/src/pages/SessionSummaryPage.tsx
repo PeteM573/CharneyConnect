@@ -301,7 +301,7 @@ export default function SessionSummaryPage() {
                       ) : (
                         <>
                           <Send className="h-5 w-5 mr-2" />
-                          Generate & Send PDF
+                          Send Client Summary
                         </>
                       )}
                     </Button>
