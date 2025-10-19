@@ -694,48 +694,6 @@ const fetchSessionStatus = async (
   return response.json();
 };
 
-// Pause session
-export const usePauseSession = () => {
-  const queryClientInstance = queryClient;
-  return useMutation({
-    mutationFn: async (sessionId: string) => {
-      const response = await apiRequest(
-        "POST",
-        `/api/showing-sessions/${sessionId}/pause`,
-        undefined,
-      );
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClientInstance.invalidateQueries({
-        queryKey: ["/api/showing-sessions"],
-      });
-      console.log("Session paused successfully");
-    },
-  });
-};
-
-// Resume session
-export const useResumeSession = () => {
-  const queryClientInstance = queryClient;
-  return useMutation({
-    mutationFn: async (sessionId: string) => {
-      const response = await apiRequest(
-        "POST",
-        `/api/showing-sessions/${sessionId}/resume`,
-        undefined,
-      );
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClientInstance.invalidateQueries({
-        queryKey: ["/api/showing-sessions"],
-      });
-      console.log("Session resumed successfully");
-    },
-  });
-};
-
 // Type for toured unit response
 type TouredUnitResponse = {
   id: string;

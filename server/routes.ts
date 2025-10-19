@@ -259,27 +259,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Session is not active" });
       }
 
-      // Calculate final duration with pause tracking
-      let duration = 0;
-      if (session.firstUnitViewedAt) {
-        const totalPaused = session.totalPausedDuration || 0;
-
-        // If currently paused, add current pause duration
-        if (session.sessionStatus === "paused" && session.lastPausedAt) {
-          const currentPauseDuration = Math.floor(
-            (Date.now() - session.lastPausedAt.getTime()) / 60000
-          );
-          duration = Math.floor(
-            (session.lastPausedAt.getTime() - session.firstUnitViewedAt.getTime()) / 60000 - totalPaused
-          );
-        } else {
-          // Active or completed: (now - firstUnitViewedAt - totalPausedDuration)
-          duration = Math.floor(
-            (Date.now() - session.firstUnitViewedAt.getTime()) / 60000 - totalPaused
-          );
-        }
-        duration = Math.max(0, duration);
-      }
+      // Calculate duration
+      const duration = Math.floor(
+        (Date.now() - session.startedAt.getTime()) / 60000,
+      ); // minutes
 
       // Get count of toured units
       const touredUnitsCount = await db
@@ -1157,7 +1140,7 @@ Keep it concise, friendly, and action-oriented.`;
           and(
             eq(tasks.agentId, agentId),
             eq(tasks.status, "pending")
-          ),
+          )
         );
 
       // Count projects with active leads
