@@ -36,7 +36,10 @@ function Router() {
       <Route path="/agent/project-select" component={ProjectSelect} />
       {/* Main session context page - uses ShowingSessionLayout temporarily */}
       <Route path="/session/:sessionId" component={ClientContextPage} />
-      <Route path="/session/:sessionId/summary" component={SessionSummaryPage} />
+      <Route
+        path="/session/:sessionId/summary"
+        component={SessionSummaryPage}
+      />
       <Route path="/showing/:mode?" component={ShowingSessionLayout} />
       <Route path="/manager" component={ManagerView} />
       <Route path="/unit/:projectId/:unitNumber/leads" component={UnitLeads} />

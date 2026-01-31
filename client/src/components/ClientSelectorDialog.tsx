@@ -1,18 +1,34 @@
-import React, { useState, useMemo } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useQuery } from '@tanstack/react-query';
-import { Search, UserPlus, Building2, AlertCircle } from 'lucide-react';
-import { Lead } from '@shared/schema';
-import { useToast } from '@/hooks/use-toast';
+import React, { useState, useMemo } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useQuery } from "@tanstack/react-query";
+import { Search, UserPlus, Building2, AlertCircle } from "lucide-react";
+import { Lead } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
 
 interface ClientSelectorDialogProps {
   isOpen: boolean;
   onClose: () => void;
   agentId: string;
-  onSessionStart: (sessionId: string, leadId: string, projectId: string) => void;
+  onSessionStart: (
+    sessionId: string,
+    leadId: string,
+    projectId: string,
+  ) => void;
 }
 
 const PROJECTS = [
@@ -21,9 +37,16 @@ const PROJECTS = [
   { id: "6f9a358c-0fc6-41bd-bd5e-6234b68295cb", name: "GOWANUS" },
 ];
 
-export function ClientSelectorDialog({ isOpen, onClose, agentId, onSessionStart }: ClientSelectorDialogProps) {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedProjectId, setSelectedProjectId] = useState<string>(PROJECTS[0].id);
+export function ClientSelectorDialog({
+  isOpen,
+  onClose,
+  agentId,
+  onSessionStart,
+}: ClientSelectorDialogProps) {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(
+    PROJECTS[0].id,
+  );
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
   const [isStarting, setIsStarting] = useState(false);
   const { toast } = useToast();
@@ -32,7 +55,9 @@ export function ClientSelectorDialog({ isOpen, onClose, agentId, onSessionStart 
   const { data: leads = [], isLoading } = useQuery<Lead[]>({
     queryKey: ["/api/leads", agentId, selectedProjectId, "qualified"],
     queryFn: async () => {
-      const response = await fetch(`/api/leads?agentId=${agentId}&projectId=${selectedProjectId}&status=qualified`);
+      const response = await fetch(
+        `/api/leads?agentId=${agentId}&projectId=${selectedProjectId}&status=qualified`,
+      );
       if (!response.ok) throw new Error("Failed to fetch leads");
       return response.json();
     },
@@ -43,15 +68,19 @@ export function ClientSelectorDialog({ isOpen, onClose, agentId, onSessionStart 
   const filteredLeads = useMemo(() => {
     if (!searchTerm.trim()) return leads;
     const query = searchTerm.toLowerCase();
-    return leads.filter(lead => {
-      const name = lead.name || `${lead.firstName || ''} ${lead.lastName || ''}`.trim();
-      const email = lead.email || '';
-      return name.toLowerCase().includes(query) || email.toLowerCase().includes(query);
+    return leads.filter((lead) => {
+      const name =
+        lead.name || `${lead.firstName || ""} ${lead.lastName || ""}`.trim();
+      const email = lead.email || "";
+      return (
+        name.toLowerCase().includes(query) ||
+        email.toLowerCase().includes(query)
+      );
     });
   }, [leads, searchTerm]);
 
-  const selectedLead = leads.find(l => l.id === selectedLeadId);
-  const selectedProject = PROJECTS.find(p => p.id === selectedProjectId);
+  const selectedLead = leads.find((l) => l.id === selectedLeadId);
+  const selectedProject = PROJECTS.find((p) => p.id === selectedProjectId);
 
   const handleStartSession = async () => {
     if (!selectedLeadId || !selectedProjectId) {
@@ -66,9 +95,9 @@ export function ClientSelectorDialog({ isOpen, onClose, agentId, onSessionStart 
     setIsStarting(true);
 
     try {
-      const response = await fetch('/api/showing-sessions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/showing-sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           agentId,
           leadId: selectedLeadId,
@@ -81,10 +110,10 @@ export function ClientSelectorDialog({ isOpen, onClose, agentId, onSessionStart 
       const session = await response.json();
 
       const sessionId = session.id || session.sessionId;
-      
+
       toast({
         title: "Session Started",
-        description: `Showing session started for ${selectedLead?.name || 'client'}`,
+        description: `Showing session started for ${selectedLead?.name || "client"}`,
       });
 
       onSessionStart(sessionId, selectedLeadId, selectedProjectId);
@@ -101,21 +130,26 @@ export function ClientSelectorDialog({ isOpen, onClose, agentId, onSessionStart 
   };
 
   const handleClose = () => {
-    setSearchTerm('');
+    setSearchTerm("");
     setSelectedLeadId(null);
     onClose();
   };
 
   // Placeholder for projectName and agentName, assuming they are available in the scope
   // If not, these might need to be passed as props or fetched.
-  const projectName = selectedProject?.name || 'this project';
-  const agentName = agentId || 'this agent'; // This is a simplification, agent name might need to be fetched
+  const projectName = selectedProject?.name || "this project";
+  const agentName = agentId || "this agent"; // This is a simplification, agent name might need to be fetched
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto" data-testid="dialog-client-selector">
+      <DialogContent
+        className="max-w-2xl max-h-[80vh] overflow-y-auto"
+        data-testid="dialog-client-selector"
+      >
         <DialogHeader>
-          <DialogTitle className="text-2xl font-black uppercase">Start Showing Session</DialogTitle>
+          <DialogTitle className="text-2xl font-black uppercase">
+            Start Showing Session
+          </DialogTitle>
           <DialogDescription>
             Select a qualified client and project to begin tracking the showing
           </DialogDescription>
@@ -125,12 +159,15 @@ export function ClientSelectorDialog({ isOpen, onClose, agentId, onSessionStart 
           {/* Project Selection */}
           <div className="space-y-2">
             <label className="text-sm font-bold uppercase">Project</label>
-            <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
+            <Select
+              value={selectedProjectId}
+              onValueChange={setSelectedProjectId}
+            >
               <SelectTrigger className="w-full" data-testid="select-project">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {PROJECTS.map(project => (
+                {PROJECTS.map((project) => (
                   <SelectItem key={project.id} value={project.id}>
                     <div className="flex items-center gap-2">
                       <Building2 className="h-4 w-4" />
@@ -173,15 +210,19 @@ export function ClientSelectorDialog({ isOpen, onClose, agentId, onSessionStart 
                   No qualified clients found for {selectedProject?.name}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {searchTerm ? `No matches for "${searchTerm}"` : 'Qualify leads first in the Leads page'}
+                  {searchTerm
+                    ? `No matches for "${searchTerm}"`
+                    : "Qualify leads first in the Leads page"}
                 </p>
               </div>
             )}
 
             {!isLoading && filteredLeads.length > 0 && (
               <div className="grid gap-2 max-h-64 overflow-y-auto">
-                {filteredLeads.map(lead => {
-                  const name = lead.name || `${lead.firstName || ''} ${lead.lastName || ''}`.trim();
+                {filteredLeads.map((lead) => {
+                  const name =
+                    lead.name ||
+                    `${lead.firstName || ""} ${lead.lastName || ""}`.trim();
                   const isSelected = selectedLeadId === lead.id;
 
                   return (
@@ -194,9 +235,13 @@ export function ClientSelectorDialog({ isOpen, onClose, agentId, onSessionStart 
                     >
                       <div className="flex flex-col items-start w-full">
                         <div className="font-bold">{name}</div>
-                        <div className="text-sm text-muted-foreground">{lead.email}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {lead.email}
+                        </div>
                         {lead.leadScore && (
-                          <div className="text-xs mt-1">Score: {lead.leadScore}</div>
+                          <div className="text-xs mt-1">
+                            Score: {lead.leadScore}
+                          </div>
                         )}
                       </div>
                     </Button>
@@ -222,7 +267,7 @@ export function ClientSelectorDialog({ isOpen, onClose, agentId, onSessionStart 
               disabled={!selectedLeadId || isStarting}
               data-testid="button-start-session"
             >
-              {isStarting ? 'Starting...' : 'Start Session'}
+              {isStarting ? "Starting..." : "Start Session"}
             </Button>
           </div>
         </div>

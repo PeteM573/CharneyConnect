@@ -488,6 +488,11 @@ export default function FloorplanViewer3D({
 
   useEffect(() => {
     if (!isMounted || !canvasRef.current) return;
+    // --- THIS IS THE CRITICAL FIX ---
+    // We get the container that holds our canvas.
+    const container = canvasRef.current.parentElement;
+    if (!container) return;
+    // --- END OF FIX ---
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xf0f0f0);
@@ -495,7 +500,7 @@ export default function FloorplanViewer3D({
 
     const camera = new THREE.PerspectiveCamera(
       75,
-      window.innerWidth / window.innerHeight,
+      container.clientWidth / container.clientHeight,
       0.1,
       1000,
     );
@@ -508,7 +513,8 @@ export default function FloorplanViewer3D({
         canvas: canvasRef.current,
         antialias: true,
       });
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      // MODIFIED: The initial size is now based on the container.
+      renderer.setSize(container.clientWidth, container.clientHeight);
       renderer.setPixelRatio(window.devicePixelRatio);
       rendererRef.current = renderer;
     } catch (error) {
@@ -557,18 +563,26 @@ export default function FloorplanViewer3D({
         continuousCompassAngleRef.current += delta;
         compassImgRef.current.style.transform = `rotate(${continuousCompassAngleRef.current}rad)`;
       }
-
       renderer.render(scene, camera);
     };
     animate();
 
-    const handleResize = () => {
-      if (!cameraRef.current || !rendererRef.current) return;
-      cameraRef.current.aspect = window.innerWidth / window.innerHeight;
+    // --- THIS IS THE SECOND PART OF THE FIX ---
+    // We replace the old window resize listener with a ResizeObserver.
+    // This is more efficient and correctly handles container resizing.
+    const resizeObserver = new ResizeObserver(() => {
+      if (!cameraRef.current || !rendererRef.current || !container) return;
+
+      // Update camera and renderer with the new container dimensions
+      cameraRef.current.aspect = container.clientWidth / container.clientHeight;
       cameraRef.current.updateProjectionMatrix();
-      rendererRef.current.setSize(window.innerWidth, window.innerHeight);
-    };
-    window.addEventListener("resize", handleResize);
+      rendererRef.current.setSize(
+        container.clientWidth,
+        container.clientHeight,
+      );
+    });
+
+    resizeObserver.observe(container);
 
     let touchStartX = 0,
       touchStartY = 0,
@@ -600,7 +614,11 @@ export default function FloorplanViewer3D({
 
     return () => {
       cancelAnimationFrame(animationFrameRef.current);
-      window.removeEventListener("resize", handleResize);
+      //Clean up the ResizeObserver
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+      }
+      // Clean up event listeners
       window.removeEventListener("touchstart", handleTouchStart);
       window.removeEventListener("touchmove", handleTouchMove);
       window.removeEventListener("touchend", handleTouchEnd);

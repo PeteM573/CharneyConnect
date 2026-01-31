@@ -1,26 +1,21 @@
-// client/src/pages/ClientContextPage.tsx
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react"; // MODIFIED: Added lazy and Suspense
 import { useLocation, useRoute } from "wouter";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"; // MODIFIED: Added useQueryClient
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { ArrowLeft, Save, Send } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { NBASuggestions } from "@/components/NBASuggestions";
 import { LeftSidebar } from "@/components/LeftSidebar";
 import { RightPanel } from "@/components/RightPanel";
-import { ThreeDViewerModal } from "@/components/3DViewerModal";
 import { EndSessionDialog } from "@/components/EndSessionDialog";
 import { useToast } from "@/hooks/use-toast";
-import type { Lead, UnitWithDetails, ViewedUnit, ShowingSession } from "@shared/schema";
+import { ThreeDViewerModal } from "@/components/3dViewerModal"; // MODIFIED: Imported the new component
+import type {
+  Lead,
+  UnitWithDetails,
+  ViewedUnit,
+  ShowingSession,
+} from "@shared/schema";
 
 // --- THIS IS THE NEW, LIVE FUNCTION ---
 const fetchNBASuggestions = async (
@@ -70,23 +65,17 @@ export default function ClientContextPage() {
   const [location, setLocation] = useLocation();
   const [, params] = useRoute("/session/:sessionId");
   const sessionId = params?.sessionId || null;
-  // --- LOG #1: PROVE THE COMPONENT IS RENDERING ---
-  console.log(`[ClientContextPage] Rendering for session ID: ${sessionId}`);
+  const queryClient = useQueryClient();
 
-  const queryClient = useQueryClient(); // MODIFIED: Get query client for invalidation
-
-  // --- All useState hooks go here at the top ---
   const [nbaSuggestions, setNbaSuggestions] = useState<string[]>([]);
   const [isLoadingNBA, setIsLoadingNBA] = useState(false);
   const [selectedUnitIds, setSelectedUnitIds] = useState<string[]>([]);
   const [viewingUnits, setViewingUnits] = useState(false);
   const [showEndSessionDialog, setShowEndSessionDialog] = useState(false);
   const [show3DViewer, setShow3DViewer] = useState(false);
-  const [selectedViewerUnitId, setSelectedViewerUnitId] = useState<string | null>(null);
-  const [activeModalUnit, setActiveModalUnit] = useState<UnitWithDetails | null>(null);
+  const [activeModalUnit, setActiveModalUnit] =
+    useState<UnitWithDetails | null>(null);
   const { toast } = useToast();
-
-  // --- ALL DATA FETCHING HOOKS GO HERE, UNCONDITIONALLY ---
 
   // 1. Fetch the session status first. This query is always enabled if there's a sessionId.
   const { data: sessionStatus, isLoading: isSessionLoading } =
@@ -152,16 +141,11 @@ export default function ClientContextPage() {
   // Initialize selectedUnitIds from already-toured units when they load
   useEffect(() => {
     if (touredUnits.length > 0 && selectedUnitIds.length === 0) {
-      const touredUnitIds = touredUnits.map(tu => tu.unitId);
-      console.log(`[ClientContextPage] Initializing selectedUnitIds from ${touredUnitIds.length} toured units:`, touredUnitIds);
+      const touredUnitIds = touredUnits.map((tu) => tu.unitId);
       setSelectedUnitIds(touredUnitIds);
-
-      // Automatically show the right panel when resuming a session with existing toured units
       setViewingUnits(true);
-      console.log(`[ClientContextPage] Auto-displaying ${touredUnitIds.length} toured units from resumed session`);
     }
   }, [touredUnits]);
-
 
   // MODIFIED: This mutation now logs a unit as toured via the API
   const logTouredUnitMutation = useMutation({
@@ -225,12 +209,9 @@ export default function ClientContextPage() {
   // Mutation to end session (mark as completed)
   const endSessionMutation = useMutation({
     mutationFn: async (sessionId: string) => {
-      const response = await fetch(
-        `/api/showing-sessions/${sessionId}/end`,
-        {
-          method: "POST",
-        },
-      );
+      const response = await fetch(`/api/showing-sessions/${sessionId}/end`, {
+        method: "POST",
+      });
       if (!response.ok) throw new Error("Failed to end session");
       return response.json();
     },
@@ -266,7 +247,11 @@ export default function ClientContextPage() {
 
   // Mutation to create a follow-up task
   const createFollowupTaskMutation = useMutation({
-    mutationFn: async (taskData: { sessionId: string; notes: string; dueDate: string }) => {
+    mutationFn: async (taskData: {
+      sessionId: string;
+      notes: string;
+      dueDate: string;
+    }) => {
       const response = await fetch("/api/tasks/follow-up", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -290,7 +275,6 @@ export default function ClientContextPage() {
       });
     },
   });
-
 
   // Combined mutation for complete & send
   const completeSessionMutation = useMutation({
@@ -346,10 +330,7 @@ export default function ClientContextPage() {
         <Card className="max-w-md">
           <CardContent className="pt-6 text-center">
             <p className="text-muted-foreground">No session ID provided</p>
-            <Button
-              onClick={() => setLocation("/")}
-              className="mt-4"
-            >
+            <Button onClick={() => setLocation("/")} className="mt-4">
               Return to Dashboard
             </Button>
           </CardContent>
@@ -370,7 +351,7 @@ export default function ClientContextPage() {
   const handleUnitToggle = (unitId: string, isChecked: boolean) => {
     if (isChecked) {
       // Use functional update with Set to prevent duplicates
-      setSelectedUnitIds(prev => {
+      setSelectedUnitIds((prev) => {
         // Check if already in array
         if (prev.includes(unitId)) {
           console.log(`Unit ${unitId} already selected - preventing duplicate`);
@@ -381,49 +362,53 @@ export default function ClientContextPage() {
       });
     } else {
       // Remove from local state
-      setSelectedUnitIds(prev => prev.filter(id => id !== unitId));
+      setSelectedUnitIds((prev) => prev.filter((id) => id !== unitId));
 
       // If unit is already toured, remove it from the database
-      const touredUnit = touredUnits.find(tu => tu.unitId === unitId);
+      const touredUnit = touredUnits.find((tu) => tu.unitId === unitId);
       if (touredUnit) {
         logTouredUnitMutation.mutate(
           { unitId, isToured: false },
           {
             onError: (error) => {
               // Rollback on error
-              setSelectedUnitIds(prev => [...prev, unitId]);
+              setSelectedUnitIds((prev) => [...prev, unitId]);
               toast({
                 title: "Error",
                 description: `Failed to remove unit: ${error.message}`,
                 variant: "destructive",
               });
             },
-          }
+          },
         );
       }
     }
   };
 
   const handleUnitCardClick = (unitId: string) => {
-    const unit = availableUnits.find(u => u.id === unitId);
+    const unit = availableUnits.find((u) => u.id === unitId);
     if (unit) {
       setActiveModalUnit(unit);
       setShow3DViewer(true);
     }
   };
 
-  const handleSwitchUnit = (direction: 'prev' | 'next') => {
+  const handleSwitchUnit = (direction: "prev" | "next") => {
     if (!activeModalUnit) return;
 
-    const currentIndex = touredUnits.findIndex(tu => tu.unitId === activeModalUnit.id);
+    const currentIndex = touredUnits.findIndex(
+      (tu) => tu.unitId === activeModalUnit.id,
+    );
     if (currentIndex === -1) return;
 
-    const newIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
+    const newIndex = direction === "next" ? currentIndex + 1 : currentIndex - 1;
 
     // Check bounds
     if (newIndex < 0 || newIndex >= touredUnits.length) return;
 
-    const nextUnit = availableUnits.find(u => u.id === touredUnits[newIndex]?.unitId);
+    const nextUnit = availableUnits.find(
+      (u) => u.id === touredUnits[newIndex]?.unitId,
+    );
 
     if (nextUnit) {
       // Close current modal, open new one with slight delay for smooth transition
@@ -444,11 +429,13 @@ export default function ClientContextPage() {
 
     // Create toured_units records for all selected units that aren't already toured
     const untouredUnitIds = uniqueSelectedIds.filter(
-      unitId => !touredUnits.some(tu => tu.unitId === unitId)
+      (unitId) => !touredUnits.some((tu) => tu.unitId === unitId),
     );
 
-    console.log(`Creating toured units for: ${untouredUnitIds.join(', ')}`);
-    console.log(`Already toured (skipping): ${uniqueSelectedIds.filter(id => !untouredUnitIds.includes(id)).join(', ')}`);
+    console.log(`Creating toured units for: ${untouredUnitIds.join(", ")}`);
+    console.log(
+      `Already toured (skipping): ${uniqueSelectedIds.filter((id) => !untouredUnitIds.includes(id)).join(", ")}`,
+    );
 
     // Use a Set to track units being processed to prevent double mutations
     const processingUnits = new Set<string>();
@@ -457,7 +444,9 @@ export default function ClientContextPage() {
     for (const unitId of untouredUnitIds) {
       // Skip if already processing this unit
       if (processingUnits.has(unitId)) {
-        console.log(`Unit ${unitId} already being processed - skipping duplicate`);
+        console.log(
+          `Unit ${unitId} already being processed - skipping duplicate`,
+        );
         continue;
       }
 
@@ -476,8 +465,8 @@ export default function ClientContextPage() {
           },
           onSettled: () => {
             processingUnits.delete(unitId); // Clean up after completion
-          }
-        }
+          },
+        },
       );
     }
 
@@ -486,13 +475,13 @@ export default function ClientContextPage() {
 
     // Auto-scroll to top of page to show the right panel
     setTimeout(() => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }, 100);
   };
 
   const handleUnitDelete = (unitId: string) => {
     // Remove from selectedUnitIds to uncheck the checkbox
-    setSelectedUnitIds(prev => prev.filter(id => id !== unitId));
+    setSelectedUnitIds((prev) => prev.filter((id) => id !== unitId));
   };
 
   const handleEndSession = () => {
@@ -512,7 +501,9 @@ export default function ClientContextPage() {
   };
 
   // Placeholder for session duration calculation - assuming sessionStatus?.startedAt exists
-  const sessionDuration = sessionStatus?.startedAt ? new Date().getTime() - new Date(sessionStatus.startedAt).getTime() : 0;
+  const sessionDuration = sessionStatus?.startedAt
+    ? new Date().getTime() - new Date(sessionStatus.startedAt).getTime()
+    : 0;
 
   // Helper function to format duration (e.g., "1h 30m")
   const formatDuration = (ms: number) => {
@@ -572,22 +563,44 @@ export default function ClientContextPage() {
         />
       </div>
 
-      {/* 3D Viewer Modal */}
-      {activeModalUnit && (
-        <ThreeDViewerModal
-          isOpen={show3DViewer}
-          onClose={() => {
-            setShow3DViewer(false);
-            setActiveModalUnit(null);
-          }}
-          projectId={sessionStatus?.projectId || ""}
-          unitNumber={activeModalUnit.unitNumber}
-          floorPlanImageUrl={activeModalUnit.floorPlan?.imgUrl}
-          onSwitchUnit={touredUnits.length > 1 ? handleSwitchUnit : undefined}
-          currentUnitIndex={touredUnits.findIndex(tu => tu.unitId === activeModalUnit.id)}
-          totalUnits={touredUnits.length}
-        />
-      )}
+      {/* --- THIS IS THE SECOND PART OF THE FIX --- */}
+      {/* Wrap the lazily-loaded component in a Suspense boundary */}
+      <Suspense
+        fallback={
+          <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center">
+            <p className="text-white">Loading 3D Viewer...</p>
+          </div>
+        }
+      >
+        {activeModalUnit && (
+          <ThreeDViewerModal
+            isOpen={show3DViewer}
+            onClose={() => {
+              setShow3DViewer(false);
+              setActiveModalUnit(null);
+            }}
+            projectId={sessionStatus?.projectId || ""}
+            unitNumber={activeModalUnit.unitNumber}
+            // NEW: Pass the image data from your unit/project objects
+            buildingImageUrl={
+              activeModalUnit?.project?.imageUrl || "/gowanusExt.jpg"
+            }
+            floorPlanImageUrl={activeModalUnit.floorPlan?.imgUrl}
+            galleryImageUrls={[
+              // Add any other interior shots you might have for the unit here
+              "/interior-livingroom.png",
+              "/interior-kitchen.png",
+              "/interior-bathroom.png",
+              "/interior-bedroom.png",
+            ]}
+            onSwitchUnit={touredUnits.length > 1 ? handleSwitchUnit : undefined}
+            currentUnitIndex={touredUnits.findIndex(
+              (tu) => tu.unitId === activeModalUnit.id,
+            )}
+            totalUnits={touredUnits.length}
+          />
+        )}
+      </Suspense>
 
       {/* End Session Dialog - Now using the updated component */}
       <EndSessionDialog

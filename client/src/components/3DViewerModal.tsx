@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Dialog,
   DialogContent,
@@ -14,28 +14,24 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils"; // NEW: Import cn for conditional classes
+import { cn } from "@/lib/utils";
 
 interface ThreeDViewerModalProps {
   isOpen: boolean;
   onClose: () => void;
   projectId: string;
   unitNumber?: string;
-  // MODIFIED: This is now part of the gallery
   floorPlanImageUrl?: string;
   onUnitClick?: (unitNumber: string) => void;
   matchedUnitNumbers?: string[];
-  prospectContext?: {
-    leadId: string;
-    contactId: string;
-    prospectName: string;
-  };
+  prospectContext?: { leadId: string; contactId: string; prospectName: string };
   activeVisitId?: string | null;
   viewedUnitIds?: Set<string>;
   vizMode?: "LIVE" | "GALLERY";
   onSwitchUnit?: (direction: "prev" | "next") => void;
   currentUnitIndex?: number;
   totalUnits?: number;
+
   // NEW PROPS
   buildingImageUrl?: string;
   galleryImageUrls?: string[];
@@ -68,51 +64,43 @@ export function ThreeDViewerModal({
 
   // Combine the single floor plan URL with the gallery URLs for a unified list
   const allImages = useMemo(() => {
-    const images = new Set(galleryImageUrls);
-    if (floorPlanImageUrl) {
-      images.add(floorPlanImageUrl);
-    }
+    const images = new Set<string>();
+    if (floorPlanImageUrl) images.add(floorPlanImageUrl);
+    galleryImageUrls.forEach((url) => images.add(url));
     return Array.from(images);
   }, [floorPlanImageUrl, galleryImageUrls]);
 
   // Set the first image as active when the modal opens or images change
   useEffect(() => {
     if (isOpen && allImages.length > 0) {
-      setActiveGalleryImage(allImages[0]);
+      if (!activeGalleryImage || !allImages.includes(activeGalleryImage)) {
+        setActiveGalleryImage(allImages[0]);
+      }
     }
-  }, [isOpen, allImages]);
-  // Reset to 3D tab when unit changes
+  }, [isOpen, allImages, activeGalleryImage]);
+
   useEffect(() => {
-    if (unitNumber) {
-      setActiveTab("3d");
-    }
+    if (unitNumber) setActiveTab("3d");
   }, [unitNumber]);
-
-  // Reset to 3D tab when project changes
   useEffect(() => {
-    if (projectId) {
-      setActiveTab("3d");
-    }
+    if (projectId) setActiveTab("3d");
   }, [projectId]);
-
-  // Close modal and reset when isOpen becomes false
   useEffect(() => {
-    if (!isOpen) {
-      setActiveTab("3d");
-    }
+    if (!isOpen) setActiveTab("3d");
   }, [isOpen]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      {/* MODIFIED: Added flex layout to fix the overflow bug */}
       <DialogContent className="max-w-[95vw] max-h-[95vh] w-full h-full p-0 flex flex-col">
         <DialogHeader className="px-6 pt-6 pb-0 flex-shrink-0">
+          {/* --- THIS IS THE FIX FOR THE OVERLAPPING BUTTONS --- */}
           <div className="flex items-center justify-between">
+            {/* Left Section: Title */}
             <DialogTitle className="font-black uppercase tracking-tight">
               {unitNumber ? `UNIT ${unitNumber}` : "BUILDING VIEWER"}
             </DialogTitle>
 
-            {/* Unit Navigation Controls */}
+            {/* Center Section: Navigation */}
             {onSwitchUnit && totalUnits > 1 && (
               <div className="flex items-center gap-2">
                 <Button
@@ -138,13 +126,16 @@ export function ThreeDViewerModal({
                 </Button>
               </div>
             )}
+
+            {/* Right Section: A placeholder for the close button to align correctly */}
+            {/* The actual close button is usually part of the DialogContent component */}
+            <div className="w-8"></div>
           </div>
         </DialogHeader>
 
         <Tabs
           value={activeTab}
           onValueChange={(value) => setActiveTab(value as "3d" | "floorplan")}
-          // MODIFIED: Make tabs container fill the remaining space
           className="flex-1 flex flex-col min-h-0"
         >
           <TabsList className="mx-6 mt-4 grid w-full max-w-md grid-cols-2 flex-shrink-0">
@@ -158,7 +149,7 @@ export function ThreeDViewerModal({
             <TabsTrigger
               value="floorplan"
               className="uppercase font-bold flex items-center gap-2"
-              disabled={!floorPlanImageUrl}
+              disabled={!floorPlanImageUrl && allImages.length === 0}
             >
               <ImageIcon className="h-4 w-4" />
               FLOOR PLAN
@@ -167,13 +158,12 @@ export function ThreeDViewerModal({
 
           <TabsContent
             value="3d"
-            className="flex-1 mt-0 data-[state=active]:flex"
+            className="flex-1 mt-0 data-[state=active]:flex min-h-0"
           >
-            {/* NEW: Split-pane layout for 3D View */}
             <div className="flex w-full h-full">
-              {/* Left Pane: Building Image */}
+              {/* --- THIS IS THE FIX FOR THE IMAGE SIZE --- */}
               {buildingImageUrl && (
-                <div className="w-[300px] flex-shrink-0 bg-muted/20 p-4 border-r">
+                <div className="w-[600px] flex-shrink-0 bg-muted/20 p-4 border-r">
                   <img
                     src={buildingImageUrl}
                     alt="Building Exterior"
@@ -181,8 +171,7 @@ export function ThreeDViewerModal({
                   />
                 </div>
               )}
-              {/* Right Pane: 3D Viewer */}
-              <div className="flex-1 w-full h-full relative">
+              <div className="flex-1 w-full h-full relative min-w-0">
                 <FloorplanViewer3D
                   projectId={projectId}
                   unitNumber={unitNumber}
@@ -200,23 +189,19 @@ export function ThreeDViewerModal({
 
           <TabsContent
             value="floorplan"
-            // MODIFIED: Use flexbox to structure the gallery
-            className="flex-1 mt-0 data-[state=active]:flex flex-col items-center justify-center bg-muted/20 p-6 gap-4"
+            className="flex-1 mt-0 data-[state=active]:flex flex-col items-center justify-center bg-muted/20 p-6 gap-4 min-h-0"
           >
-            {/* NEW: Floor Plan Gallery Implementation */}
             {allImages.length > 0 && activeGalleryImage ? (
               <>
-                {/* Main Image Viewer */}
-                <div className="flex-1 w-full h-full flex items-center justify-center min-h-0">
+                <div className="flex-1 w-full flex items-center justify-center min-h-0">
                   <img
                     src={activeGalleryImage}
                     alt="Floor Plan or Interior"
                     className="max-w-full max-h-full object-contain rounded-lg shadow-xl"
                   />
                 </div>
-                {/* Thumbnail Strip */}
                 {allImages.length > 1 && (
-                  <div className="flex-shrink-0 flex items-center gap-2 p-2 bg-background/50 rounded-md border">
+                  <div className="flex-shrink-0 flex items-center justify-center flex-wrap gap-2 p-2 bg-background/50 rounded-md border">
                     {allImages.map((url, index) => (
                       <div
                         key={index}
